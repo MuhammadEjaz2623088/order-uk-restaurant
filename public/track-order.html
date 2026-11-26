@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth overflow-x-hidden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="orderuk-api" content="http://localhost:5000/api" />
+  <title>Track Your Order | Order.uk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FC8A06',
+            'primary-dark': '#e07a00',
+            navy: '#03081D',
+            'light-gray': '#F8F9FA',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* ── pulsing status dot (live order pill) ── */
+    @keyframes livePulse {
+      0%   { transform: scale(1);   opacity: 1; }
+      70%  { transform: scale(2.2); opacity: 0; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .pulse-ring { animation: livePulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+    /* ── active stepper step: soft orange halo ── */
+    @keyframes stepGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(252, 138, 6, 0.45); }
+      50%      { box-shadow: 0 0 0 10px rgba(252, 138, 6, 0); }
+    }
+    .step-active { animation: stepGlow 2s ease-in-out infinite; }
+
+    /* ── map marker bob ── */
+    @keyframes markerBob {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-5px); }
+    }
+    .marker-bob { animation: markerBob 2.2s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-ring, .step-active, .marker-bob { animation: none; }
+    }
+  
+</style>
+</head>
+<body class="font-sans bg-white text-navy antialiased">
+  <!-- Availability banners. Populated by settings.js from the admin dashboard;
+       hidden by default so a normal storefront shows nothing. -->
+  <div id="orderuk-banner-maintenance" hidden class="sticky top-0 z-50 bg-amber-400 text-[#03081D] text-sm font-bold text-center py-2.5 px-4"></div>
+  <div id="orderuk-banner-paused" hidden class="sticky top-0 z-50 bg-[#FC8A06] text-white text-sm font-bold text-center py-2.5 px-4"></div>
+
+  <header>
+
+  <!-- ===================== TOP PROMO BAR ===================== -->
+  <div class="promo-bar bg-primary text-white text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <!-- Left promo text -->
+      <div class="hidden lg:flex items-center gap-2 font-semibold whitespace-nowrap justify-self-start min-w-0">
+        <span class="bg-white text-primary text-[10px] font-bold px-2 py-0.5 rounded">HOT DEAL</span>
+        <span class="truncate">Get up to <strong>-40%</strong> off your first order! Use code <strong>ORDER40</strong></span>
+      </div>
+      <!-- Center: delivery location -->
+      <div class="hidden sm:flex max-w-[150px] xs:max-w-[190px] sm:max-w-none truncate items-center gap-1.5 bg-white/20 rounded-full px-3 py-1 text-white text-xs justify-self-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Delivering to: <strong>Islamabad F7 Markaz</strong></span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <!-- Right: cart widget -->
+      <div class="flex items-center gap-2 justify-self-end">
+        <div id="cart-btn" class="cart-trigger flex items-center gap-1.5 bg-green-600 rounded-full px-3 py-1 text-white text-xs font-semibold cursor-pointer hover:bg-green-700 transition-colors" data-cart-count="0" aria-label="Open basket, 0 items, Rs. 0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 4 2 0 014 0z"/></svg>
+          <span class="ouc-count" id="header-cart-count">0 items</span>
+          <span class="ouc-total font-bold" id="header-cart-total">Rs. 0</span>
+        </div>
+        <div id="auth-topbar-actions" class="hidden sm:flex items-center gap-2 text-white text-xs">
+            <a href="index.html" data-auth-trigger="login" class="hover:underline">Sign in</a>
+            <span data-auth-sep>|</span>
+            <a href="index.html" data-auth-trigger="register" class="hover:underline">Register</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="bg-navy sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
+      <!-- Logo -->
+      <a href="index.html" class="flex items-center gap-1 text-white font-black text-xl tracking-tight">
+        <span>Order</span><span class="text-primary text-2xl leading-none">.</span><span>uk</span>
+      </a>
+      <!-- Nav links -->
+      <div class="hidden md:flex items-center gap-1">
+        <a href="index.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Home</a>
+        <a href="index.html#deals" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Featured Deals</a>
+        <a href="order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Grand Menu</a>
+        <a href="restaurant.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Restaurants</a>
+        <a href="track-order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full transition-all text-white bg-primary active">Track Order</a>
+      </div>
+      <!-- CTA -->
+      <div id="auth-nav-actions" class="flex items-center gap-2">
+        <button class="hidden sm:block text-gray-300 text-sm font-medium hover:text-white transition-colors" data-auth-trigger="login">Login</button>
+        <button class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-1.5 rounded-full transition-colors" data-auth-trigger="register">
+          + Register
+        </button>
+        <!-- Mobile hamburger -->
+        <button id="mobile-menu-btn" aria-label="Open menu" class="md:hidden text-white ml-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-navy border-t border-white/10 px-4 pb-4">
+        <a href="index.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Home</a>
+      <a href="index.html#deals" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Featured Deals</a>
+      <a href="order.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Grand Menu</a>
+      <a href="restaurant.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Restaurants</a>
+      <a href="track-order.html" class="block text-sm font-medium py-2 text-primary">Track Order</a>
+    </div>
+  </nav>
+  </header>
+
+  <main class="bg-[#FBFBFB]">
+
+  <!-- ===================== BREADCRUMB ===================== -->
+  <div class="border-b border-gray-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-gray-500 font-medium">
+        <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"/></svg>
+        <a href="order.html" class="hover:text-primary transition-colors">My Orders</a>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"/></svg>
+        <span class="text-navy font-semibold" aria-current="page">Track Order</span>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ===================== TRACK ORDER ===================== -->
+  <section class="py-8">
+    <div class="max-w-5xl mx-auto px-4 py-8">
+
+      <!-- ── 0. ORDER LOOKUP ── -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mb-6">
+        <form id="track-form" class="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div class="flex-1">
+            <label for="track-input" class="block text-xs font-semibold text-gray-500 mb-1.5">
+              Order number
+            </label>
+            <input type="text" id="track-input" autocomplete="off" spellcheck="false"
+                   placeholder="ORD-000001"
+                   class="w-full h-12 px-4 rounded-2xl border border-gray-200 bg-white text-navy font-bold
+                          text-sm placeholder:font-medium placeholder:text-gray-300
+                          focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary
+                          transition-colors" />
+          </div>
+          <button type="submit"
+                  class="h-12 px-6 rounded-2xl bg-primary hover:bg-primary-dark text-white
+                         text-sm font-black transition-colors">
+            Track Order
+          </button>
+        </form>
+        <p id="track-error" class="hidden mt-3 text-xs font-semibold text-red-600"></p>
+      </div>
+
+      <!-- Shown when the entered order number isn't on this device -->
+      <div id="track-empty" class="hidden bg-white rounded-3xl p-10 text-center shadow-sm border border-gray-100 mb-6">
+        <span class="w-14 h-14 rounded-2xl bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/></svg>
+        </span>
+        <h2 id="track-empty-title" class="text-navy font-extrabold text-lg">Order not found</h2>
+        <p id="track-empty-copy" class="text-gray-500 text-sm mt-2 max-w-md mx-auto leading-relaxed">
+          We could not find that order on this device. Orders placed here appear automatically &mdash;
+          check the number, or place a new order.
+        </p>
+        <div id="track-recent" class="mt-6"></div>
+        <a href="order.html"
+           class="mt-6 inline-flex items-center justify-center bg-primary hover:bg-primary-dark
+                  text-white text-sm font-black px-6 py-3.5 rounded-2xl transition-colors">
+          Browse the menu
+        </a>
+      </div>
+
+      <div id="track-content" class="hidden">
+
+      <!-- ── 1. HEADER STATUS CARD ── -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p class="text-gray-500 text-xs font-medium mb-1">Order ID</p>
+            <p class="text-navy font-black text-2xl tracking-tight" id="ord-number">#ORD-98421</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Status pill: orange badge + pulsing dot -->
+            <span id="status-pill"
+                  class="inline-flex items-center gap-2 bg-primary/10 text-primary border border-primary/30 rounded-full px-4 py-2 text-sm font-bold">
+              <span class="relative flex w-2.5 h-2.5 shrink-0">
+                <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-primary"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+              </span>
+              <span id="status-text">Preparing Food</span>
+            </span>
+
+            <div class="text-right sm:text-left">
+              <p class="text-gray-500 text-xs font-medium mb-1">Estimated Delivery</p>
+              <p class="text-navy font-black text-lg tabular-nums" id="ord-eta">25-35 mins</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 mt-5 pt-5 border-t border-gray-100">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <p class="text-gray-500 text-xs" id="ord-placed">Placed today at 19:42 &middot; Tandoori Pizza Islamabad</p>
+        </div>
+      </div>
+
+      <!-- ── 2. LIVE ORDER STEPPER ── -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mt-6">
+        <h2 class="text-navy font-extrabold text-lg mb-6">Order Progress</h2>
+
+        <ol class="flex flex-col sm:flex-row sm:items-start gap-6 sm:gap-0" id="stepper">
+          <!-- Step 1 — completed -->
+          <li class="step flex sm:flex-1 flex-col sm:items-center text-center" data-state="done" data-label="Order Placed">
+            <span class="step-dot w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-primary text-white">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span class="step-line hidden sm:block flex-1 h-0.5 bg-primary mt-0.5"></span>
+            <span class="step-name block text-navy font-bold text-xs mt-3 sm:mt-4">Order Placed</span>
+            <span class="step-time block text-gray-400 text-[10px] mt-0.5">19:42</span>
+          </li>
+
+          <!-- Step 2 — active -->
+          <li class="step flex sm:flex-1 flex-col sm:items-center text-center" data-state="active" data-label="Preparing Food">
+            <span class="step-dot step-active w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-primary text-white">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </span>
+            <span class="step-line hidden sm:block flex-1 h-0.5 bg-gray-200 mt-0.5"></span>
+            <span class="step-name block text-navy font-bold text-xs mt-3 sm:mt-4">Preparing Food</span>
+            <span class="step-time block text-primary text-[10px] font-semibold mt-0.5">Now</span>
+          </li>
+
+          <!-- Step 3 — upcoming -->
+          <li class="step flex sm:flex-1 flex-col sm:items-center text-center" data-state="upcoming" data-label="Out for Delivery">
+            <span class="step-dot w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-gray-100 text-gray-400">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
+            </span>
+            <span class="step-line hidden sm:block flex-1 h-0.5 bg-gray-200 mt-0.5"></span>
+            <span class="step-name block text-gray-500 font-bold text-xs mt-3 sm:mt-4">Out for Delivery</span>
+            <span class="step-time block text-gray-400 text-[10px] mt-0.5">&mdash;</span>
+          </li>
+
+          <!-- Step 4 — upcoming -->
+          <li class="step flex sm:flex-1 flex-col sm:items-center text-center" data-state="upcoming" data-label="Delivered">
+            <span class="step-dot w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-gray-100 text-gray-400">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span class="step-name block text-gray-500 font-bold text-xs mt-3 sm:mt-4">Delivered</span>
+            <span class="step-time block text-gray-400 text-[10px] mt-0.5">&mdash;</span>
+          </li>
+        </ol>
+      </div>
+
+      <!-- ── 3. TWO COLUMN LAYOUT ── -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 items-start">
+
+        <!-- LEFT COLUMN -->
+        <div class="space-y-6">
+
+          <!-- Delivery driver -->
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+            <h2 class="text-navy font-extrabold text-lg mb-5">Your Driver</h2>
+
+            <div class="flex items-center gap-4">
+              <!-- Rider photo placeholder -->
+              <div class="w-16 h-16 rounded-2xl bg-navy flex items-center justify-center shrink-0">
+                <span class="text-primary font-black text-xl leading-none">AM</span>
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <p class="text-navy font-extrabold text-base leading-tight">Alex M.</p>
+                <p class="text-gray-500 text-xs mt-0.5">Delivery Partner &middot; 4.9 <span class="text-primary">&#9733;</span></p>
+                <p class="text-gray-400 text-[11px] mt-1">Vespa Primavera &middot; Plate <span class="font-bold text-navy">LX21 KDR</span></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 mt-5">
+              <a href="tel:+923001234567"
+                 class="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 rounded-full transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h2.28a1 1 0 01.95.68l1.2 3.6a1 1 0 01-.36 1.18L8 9.64a13 13 0 006 6l1.18-1.07a1 1 0 011.18-.36l3.6 1.2a1 1 0 01.68.95V19a2 2 0 01-2 2A16 16 0 013 5z"/></svg>
+                Call Driver
+              </a>
+
+              <button type="button" data-toast="Message sent to Alex M. — he'll reply shortly."
+                      class="inline-flex items-center gap-2 bg-white hover:bg-gray-50 border border-gray-200 text-navy text-xs font-bold px-4 py-2.5 rounded-full transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8M8 14h5m-4-8h9a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4v-4H7a2 2 0 01-2-2V8a2 2 0 012-2z"/></svg>
+                Message
+              </button>
+            </div>
+          </div>
+
+          <!-- Address & notes -->
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+            <h2 class="text-navy font-extrabold text-lg mb-5">Delivery Details</h2>
+
+            <div class="flex items-start gap-3">
+              <span class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs text-gray-500 font-medium">Delivering to</p>
+                <p class="text-navy font-bold text-sm mt-1 leading-relaxed" id="ord-address">
+                  Flat 4, 21 Brick Lane<br />
+                  Islamabad F7 Markaz
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 mt-5 pt-5 border-t border-gray-100">
+              <span class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs text-gray-500 font-medium">Order notes</p>
+                <p class="text-navy font-bold text-sm mt-1 leading-relaxed" id="ord-notes">
+                  Please knock twice &mdash; extra chilli on the side. Leave with the concierge if no answer.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="space-y-6">
+
+          <!-- Live map placeholder -->
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-navy font-extrabold text-lg">Live Tracking</h2>
+              <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>GPS LIVE
+              </span>
+            </div>
+
+            <div class="relative h-56 rounded-2xl border border-gray-100 overflow-hidden" id="map-placeholder">
+              <!-- stylised map surface -->
+              <div class="absolute inset-0 bg-[#FBFBFB]"></div>
+              <div class="absolute inset-0 opacity-70" style="background-image:linear-gradient(#ececee 1px,transparent 1px),linear-gradient(90deg,#ececee 1px,transparent 1px);background-size:36px 36px;"></div>
+
+              <!-- roads -->
+              <div class="absolute -top-10 left-1/3 w-3 h-[150%] bg-white rotate-[18deg]"></div>
+              <div class="absolute -top-10 right-1/4 w-2.5 h-[150%] bg-white -rotate-[12deg]"></div>
+              <div class="absolute left-0 top-1/2 h-2.5 w-[110%] -translate-y-1/2 rotate-[-6deg] bg-white"></div>
+
+              <!-- rider marker -->
+              <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center marker-bob">
+                <span class="w-9 h-9 rounded-full bg-navy flex items-center justify-center shadow-lg border-2 border-primary">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
+                </span>
+                <span class="text-[10px] font-black text-navy bg-white border border-gray-100 rounded-full px-2 py-0.5 mt-1.5 shadow-sm">Alex M.</span>
+              </div>
+
+              <!-- destination pin -->
+              <div class="absolute right-5 bottom-5 flex flex-col items-center">
+                <span class="w-7 h-7 rounded-full bg-primary flex items-center justify-center shadow-md">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                </span>
+              </div>
+
+              <!-- overlay caption -->
+              <div class="absolute left-3 bottom-3 text-[10px] font-semibold text-gray-500 bg-white/90 border border-gray-100 rounded-lg px-2.5 py-1">
+                Map view &middot; F-7 Markaz, Islamabad
+              </div>
+            </div>
+
+            <p class="text-gray-400 text-[11px] mt-3">Rider is 1.2 miles away &middot; Updated just now</p>
+          </div>
+
+          <!-- Order items breakdown (accordion) -->
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+            <button type="button" id="items-toggle" aria-expanded="true" aria-controls="items-body"
+                    class="w-full flex items-center justify-between text-left">
+              <span class="text-navy font-extrabold text-lg">Order Items</span>
+              <span class="flex items-center gap-2">
+                <span class="text-gray-500 text-xs font-semibold" id="ord-item-count">2 items</span>
+                <svg id="items-chevron" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+              </span>
+            </button>
+
+            <div id="items-body" class="mt-5">
+              <ul class="space-y-4" id="ord-items">
+                <li class="flex items-center justify-between gap-3">
+                  <span class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-navy text-primary font-black text-sm flex items-center justify-center shrink-0">1</span>
+                    <span class="min-w-0">
+                      <span class="block text-navy font-bold text-sm truncate">Chicken Pizza (Cheese, Onions, Tuna)</span>
+                      <span class="block text-gray-500 text-xs">Medium &middot; Extra toppings</span>
+                    </span>
+                  </span>
+                  <span class="text-navy font-bold text-sm tabular-nums shrink-0">Rs. 3,050</span>
+                </li>
+
+                <li class="flex items-center justify-between gap-3">
+                  <span class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-navy text-primary font-black text-sm flex items-center justify-center shrink-0">1</span>
+                    <span class="min-w-0">
+                      <span class="block text-navy font-bold text-sm truncate">Coca-Cola 330ml</span>
+                      <span class="block text-gray-500 text-xs">Cold drink</span>
+                    </span>
+                  </span>
+                  <span class="text-navy font-bold text-sm tabular-nums shrink-0">Rs. 550</span>
+                </li>
+              </ul>
+
+              <div class="space-y-2 mt-5 pt-5 border-t border-gray-100 text-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-gray-500">Subtotal</span>
+                  <span class="text-navy font-semibold tabular-nums" id="ord-subtotal">Rs. 3,600</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-gray-500">Delivery Fee</span>
+                  <span class="text-navy font-semibold tabular-nums" id="ord-delivery">Rs. 150</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-gray-500">Tax (20%)</span>
+                  <span class="text-navy font-semibold tabular-nums" id="ord-tax">Rs. 720</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                <span class="text-navy font-bold text-sm">Total Paid</span>
+                <span class="text-primary font-black text-2xl tabular-nums" id="ord-total">Rs. 3,750</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── 4. BOTTOM ACTION ROW ── -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-6">
+        <a href="index.html#faq"
+           class="sm:w-auto w-full text-center bg-white hover:bg-gray-50 border border-gray-200 text-navy text-sm font-bold px-6 py-3.5 rounded-2xl transition-colors">
+          Need Help with Order?
+        </a>
+
+        <a href="order.html"
+           class="sm:w-auto w-full text-center bg-primary hover:bg-primary-dark text-white text-sm font-black px-6 py-3.5 rounded-2xl shadow-lg transition-colors">
+          Order Something Else
+        </a>
+      </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="bg-navy text-white pt-16 pb-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+        <!-- Brand col -->
+        <div class="lg:col-span-1">
+          <a href="index.html" class="flex items-center gap-1 text-white font-black text-2xl tracking-tight mb-4">
+            <span>Order</span><span class="text-primary text-3xl leading-none">.</span><span>uk</span>
+          </a>
+          <p class="text-gray-400 text-sm leading-relaxed mb-5">
+            Get the best restaurants delivered to your door in minutes. Fresh, fast, and affordable.
+          </p>
+          <!-- Newsletter -->
+          <p class="text-white font-semibold text-sm mb-2">Subscribe for deals</p>
+          <div class="flex items-center bg-white/10 rounded-full overflow-hidden border border-white/20">
+            <input type="email" placeholder="Your email address" class="h-11 bg-transparent text-white text-xs px-4 py-2.5 outline-none flex-1 placeholder-gray-500" />
+            <button class="h-11 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 transition-colors">
+              Subscribe
+            </button>
+          </div>
+          <!-- App badges -->
+          <div class="flex items-center gap-2 mt-4 flex-wrap">
+            <a href="https://apple.com/app-store" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 1.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <span class="text-[10px] font-semibold">App Store</span>
+            </a>
+            <a href="https://play.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M3.18 23.76c.3.17.64.24.99.2l12.25-12.25-2.83-2.83L3.18 23.76zm16.4-12.37l-2.44-1.41-3.16 3.16 3.16 3.16 2.47-1.43c.7-.4.7-1.08-.03-1.48zM2.16 1.04C2.06 1.27 2 1.53 2 1.84v20.33c0 .31.06.57.17.79l.08.07 11.38-11.38v-.27L2.24.96l-.08.08zm10.47 9.67L3.18.24c-.35-.04-.69.03-.99.2l10.41 10.4-.97-.13z"/></svg>
+              <span class="text-[10px] font-semibold">Google Play</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Get to know us -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Get to Know Us</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">About Order.uk</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Careers</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Press &amp; News</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Blog</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Investor Relations</a></li>
+          </ul>
+        </div>
+
+        <!-- Legal Pages -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Legal Pages</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Terms &amp; Conditions</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Privacy Policy</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Cookie Policy</a></li>
+            <li><a href="legal.html#accessibility" class="text-gray-400 text-sm hover:text-primary transition-colors">Accessibility</a></li>
+            <li><a href="legal.html#modern-slavery" class="text-gray-400 text-sm hover:text-primary transition-colors">Modern Slavery Act</a></li>
+          </ul>
+        </div>
+
+        <!-- Important Links -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Important Links</h4>
+          <ul class="space-y-2.5">
+            <li><a href="index.html#faq" class="text-gray-400 text-sm hover:text-primary transition-colors">Help Centre</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Partner with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Ride with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Gift Cards</a></li>
+            <li><a href="index.html#deals" class="text-gray-400 text-sm hover:text-primary transition-colors">Promo Codes</a></li>
+          </ul>
+          <!-- Social icons -->
+          <div class="flex items-center gap-3 mt-5">
+            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+            </a>
+            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
+            </a>
+            <a href="https://snapchat.com" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.518.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="text-gray-500 text-xs">© 2024 Order.uk. All rights reserved.</p>
+        <div class="flex items-center gap-4">
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Privacy Policy</a>
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Terms of Service</a>
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Cookies</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    'use strict';
+
+    /* ── Mobile nav toggle (same behaviour as index.html) ── */
+    const mobileBtn  = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (mobileBtn && mobileMenu) {
+      mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+      document.addEventListener('click', e => {
+        if (!mobileBtn.contains(e.target) && !mobileMenu.contains(e.target)) {
+          mobileMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    /* ── Accordion: order items breakdown ── */
+    const itemsToggle  = document.getElementById('items-toggle');
+    const itemsBody    = document.getElementById('items-body');
+    const itemsChevron = document.getElementById('items-chevron');
+
+    if (itemsToggle && itemsBody && itemsChevron) {
+      itemsToggle.addEventListener('click', () => {
+        const isOpen = itemsBody.classList.toggle('hidden') === false;
+        itemsToggle.setAttribute('aria-expanded', String(isOpen));
+        itemsChevron.classList.toggle('rotate-180', isOpen);
+      });
+    }
+
+    /* ── Stepper + status handling ── */
+    const steps      = Array.from(document.querySelectorAll('#stepper .step'));
+    const statusText = document.getElementById('status-text');
+    const statusPill = document.getElementById('status-pill');
+
+    /* Icons swapped in when a step becomes active */
+    const ICON_CHECK = '<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
+    const ICON_HOURGLASS = '<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+
+    const DONE_CLASSES  = ['bg-primary', 'text-white'];
+    const IDLE_CLASSES  = ['bg-gray-100', 'text-gray-400'];
+    const IDLE_LINE     = 'bg-gray-200';
+    const DONE_LINE     = 'bg-primary';
+
+    /**
+     * Set the live status to the given step index (0-based).
+     * Everything before it becomes completed, it becomes active,
+     * everything after it stays upcoming.
+     */
+    function setActiveStep(index) {
+      steps.forEach((step, i) => {
+        const dot  = step.querySelector('.step-dot');
+        const line = step.querySelector('.step-line');
+        const name = step.querySelector('.step-name');
+        const time = step.querySelector('.step-time');
+
+        /* reset */
+        dot.classList.remove('step-active', ...DONE_CLASSES, ...IDLE_CLASSES);
+        name.classList.remove('text-primary');
+
+        if (i < index) {
+          /* completed */
+          step.dataset.state = 'done';
+          dot.classList.add(...DONE_CLASSES);
+          dot.innerHTML = ICON_CHECK;
+          if (line) line.classList.replace(IDLE_LINE, DONE_LINE);
+          time.textContent = '✓';
+        } else if (i === index) {
+          /* active */
+          step.dataset.state = 'active';
+          dot.classList.add(...DONE_CLASSES, 'step-active');
+          dot.innerHTML = ICON_HOURGLASS;
+          if (line) line.classList.replace(DONE_LINE, IDLE_LINE);
+          name.classList.add('text-primary');
+          time.textContent = 'Now';
+          time.classList.remove('text-gray-400');
+          time.classList.add('text-primary', 'font-semibold');
+        } else {
+          /* upcoming */
+          step.dataset.state = 'upcoming';
+          dot.classList.add(...IDLE_CLASSES);
+          if (line) line.classList.add(IDLE_LINE);
+          time.textContent = '—';
+        }
+      });
+
+      if (statusText) statusText.textContent = steps[index].dataset.label;
+    }
+
+    /* Current state on load: step 2 — "Preparing Food" */
+    setActiveStep(1);
+
+    /* Minimal status API — a real integration would call this from a poll/socket */
+    window.updateOrderStatus = function (label) {
+      const index = steps.findIndex(s => s.dataset.label.toLowerCase() === String(label).toLowerCase());
+      if (index > -1) {
+        setActiveStep(index);
+        if (statusPill) {
+          statusPill.classList.toggle('bg-emerald-500', index === steps.length - 1);
+          statusPill.classList.toggle('border-emerald-500', index === steps.length - 1);
+          statusPill.classList.toggle('text-white', index === steps.length - 1);
+        }
+      }
+    };
+
+    /* ── Toast helper for pill actions ── */
+    let toastEl = null;
+    let toastTimer = null;
+
+    function showToast(message) {
+      if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[99999] px-5 py-3 rounded-2xl text-white text-sm font-bold shadow-2xl transition-all duration-300';
+        document.body.appendChild(toastEl);
+      }
+      toastEl.textContent = message;
+      toastEl.style.background = '#03081D';
+      toastEl.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2600);
+    }
+
+    document.querySelectorAll('[data-toast]').forEach(btn => {
+      btn.addEventListener('click', () => showToast(btn.dataset.toast));
+    });
+  </script>
+<script src="auth.js"></script>
+<script src="catalog.js"></script>
+<script src="api.js"></script>
+<script src="sync.js"></script>
+<script src="settings.js"></script>
+  <script>
+  /* ============================================================
+     LIVE ORDER LOOKUP
+     Renders a real order from the shared store instead of the
+     static demo. Supports ?order=ORD-000001 deep links from the
+     checkout confirmation.
+     ============================================================ */
+  (function () {
+    'use strict';
+
+      var C = window.OrderUKCatalog;
+      if (!C) return;
+      var D = window.OrderUKData;   /* the API bridge; optional */
+
+    var form      = document.getElementById('track-form');
+    var input     = document.getElementById('track-input');
+    var errorEl   = document.getElementById('track-error');
+    var emptyEl   = document.getElementById('track-empty');
+    var contentEl = document.getElementById('track-content');
+
+    var $ = function (id) { return document.getElementById(id); };
+    /* Two unambiguous helpers. A single show(el, bool) helper had its sense
+       inverted at half the call sites, which silently hid the order. */
+    function showEl(el) { if (el) el.classList.remove('hidden'); }
+    function hideEl(el) { if (el) el.classList.add('hidden'); }
+
+    /* ---- address masking ------------------------------------------
+       The full street address stays private; the sector and city are
+       shown because the rider needs them and they are not precise. */
+    function maskAddress(order) {
+      var sector = String(order.sector || '').trim();
+      var a = String(order.address || '').trim();
+      if (!sector) {
+        var m = a.match(/\b([A-Z]-\d{1,2}(?:\s+[A-Za-z]+)?)\b/);
+        sector = m ? m[1] : a.split(',').slice(-1)[0].trim();
+      }
+      if (!sector) return 'Address on file';
+      return /islamabad/i.test(sector) ? sector : sector + ', Islamabad';
+    }
+
+    function timeOf(ts) {
+      var d = new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /* ---- render one order ------------------------------------------ */
+    function render(order) {
+      hideEl(emptyEl);
+      showEl(contentEl);
+
+      $('ord-number').textContent = '#' + order.number;
+
+      var placed = timeOf(order.createdAt || order.placedAt);
+      $('ord-placed').textContent = 'Placed ' + (placed || 'recently') +
+        (order.restaurant ? ' \u00b7 ' + order.restaurant : '');
+
+      /* driver card only makes sense once the order is on the road */
+      var out = String(order.status || '').toLowerCase();
+      $('ord-eta').textContent = /delivered|cancelled|refunded/.test(out)
+        ? (out === 'delivered' ? 'Delivered' : 'Closed')
+        : (out.indexOf('delivery') > -1 ? '10-20 mins' : '25-35 mins');
+
+      /* stepper + status pill (reuse the page's existing API) */
+      if (typeof window.updateOrderStatus === 'function') {
+        window.updateOrderStatus(order.status);
+      }
+      var known = (C.ORDER_STATUSES || []).some(function (s) {
+        return String(s).toLowerCase() === out;
+      });
+      if (!known) {
+        /* Cancelled / Refunded are not part of the delivery stepper */
+        var pill = $('status-pill');
+        var txt  = $('status-text');
+        if (txt) txt.textContent = order.status;
+        if (pill) {
+          pill.classList.add('bg-red-500', 'border-red-500', 'text-white');
+          pill.classList.remove('bg-primary/10', 'text-primary', 'border-primary/30');
+        }
+        document.querySelectorAll('#stepper .step').forEach(function (st) {
+          var dot = st.querySelector('.step-dot');
+          var nm = st.querySelector('.step-name');
+          if (dot) { dot.className = dot.className.replace(/bg-primary|text-white/g, 'bg-gray-100 text-gray-400'); }
+          if (nm) nm.classList.remove('text-primary');
+          st.dataset.state = 'upcoming';
+        });
+      }
+
+      /* items */
+      var items = order.items || [];
+      $('ord-item-count').textContent = items.length + (items.length === 1 ? ' item' : ' items');
+      $('ord-items').innerHTML = items.map(function (it, i) {
+        var qty = Math.max(1, Number(it.qty != null ? it.qty : it.quantity) || 1);
+        var price = Number(it.price || 0);
+        return '<li class="flex items-center justify-between gap-3">' +
+          '<span class="flex items-center gap-3 min-w-0">' +
+            '<span class="w-9 h-9 rounded-xl bg-navy text-primary font-black text-sm flex items-center justify-center shrink-0">' + qty + '</span>' +
+            '<span class="min-w-0">' +
+              '<span class="block text-navy font-bold text-sm truncate">' + C.esc(it.name || 'Item') + '</span>' +
+            '</span>' +
+          '</span>' +
+          '<span class="text-navy font-bold text-sm tabular-nums shrink-0">' + C.money(qty * price) + '</span>' +
+        '</li>';
+      }).join('');
+
+      /* Totals: prefer what the server sent. Recomputing from the lines would
+         drift from the real charge whenever the order carried a promo, a
+         waived delivery or priced toppings — the line items alone cannot
+         reproduce those. Only fall back to a local estimate for orders that
+         were never on the server. */
+      var sub = items.reduce(function (a, it) {
+        return a + Math.max(1, Number(it.qty != null ? it.qty : it.quantity) || 1) * Number(it.price || 0);
+      }, 0);
+      var hasServerPricing = order.subtotal != null || order.total != null;
+      var deliv = order.deliveryFee != null ? order.deliveryFee : (items.length ? C.DELIVERY_FEE : 0);
+      var tax   = order.tax != null ? order.tax : Math.round(sub * C.TAX_RATE);
+      var total = order.total != null ? order.total : (sub + deliv + tax);
+      $('ord-subtotal').textContent = C.money(order.subtotal != null ? order.subtotal : sub);
+      $('ord-delivery').textContent = C.money(deliv);
+      $('ord-tax').textContent = C.money(tax);
+      $('ord-total').textContent = C.money(total);
+
+      $('ord-address').textContent = maskAddress(order);
+      $('ord-notes').textContent = order.notes || 'No special instructions';
+    }
+
+    /* ---- arrival state -----------------------------------------------
+       With no order in the URL there is nothing to show, so the demo order is
+       never displayed: the panel invites a number and offers the orders this
+       device actually has. */
+    function showPanel(title, copy) {
+      var t = $('track-empty-title'), c = $('track-empty-copy');
+      if (t) t.textContent = title;
+      if (c) c.textContent = copy;
+    }
+
+    function recentOrders() {
+      var list = [];
+      try { list = C.getOrders() || []; } catch (e) { list = []; }
+      return list.slice(0, 5);
+    }
+
+    function showInitial() {
+      showPanel(
+        'Track your order',
+        'Enter the order number from your confirmation below. Orders placed on this device appear straight away.'
+      );
+      var box = $('track-recent');
+      if (!box) return;
+      var recent = recentOrders();
+      if (!recent.length) {
+        box.innerHTML = '<p class="text-xs text-gray-400">No orders on this device yet.</p>';
+        return;
+      }
+      box.innerHTML =
+        '<p class="text-xs font-semibold text-gray-500 mb-2">Your recent orders</p>' +
+        '<div class="flex flex-wrap justify-center gap-2">' +
+        recent.map(function (o) {
+          return '<button type="button" data-track-number="' + C.esc(o.number) + '"' +
+            ' class="px-3 py-1.5 rounded-full border border-gray-200 bg-white text-navy' +
+            ' text-xs font-black tabular-nums hover:border-primary hover:text-primary transition-colors">' +
+            '#' + C.esc(o.number) + '</button>';
+        }).join('') +
+        '</div>';
+    }
+
+    /* ---- lookup ------------------------------------------------------
+       Local-first for instant paint, then authoritative from the API. The
+       cached copy can be stale — a status changed in the dashboard, a total
+       that was never computed here — so whatever the server says wins, and
+       only a network failure leaves the cached copy standing. */
+    var poller = null;
+
+    function stopPolling() {
+      if (poller) { poller.stop(); poller = null; }
+    }
+
+    function showNotFound(num) {
+      hideEl(errorEl);
+      hideEl(contentEl);
+      showPanel('Order not found',
+        'We could not find ' + num + '. Check the number from your confirmation, or place a new order.');
+      showEl(emptyEl);
+    }
+
+    function lookup(raw) {
+      var num = String(raw || '').trim().replace(/^#/, '').toUpperCase();
+      stopPolling();
+
+      if (!num) {
+        errorEl.textContent = 'Please enter an order number.';
+        showEl(errorEl);
+        hideEl(contentEl);
+        hideEl(emptyEl);
+        return;
+      }
+      if (!/^ORD-\d{6}$/.test(num)) {
+        errorEl.textContent = 'Order numbers look like ORD-000001.';
+        showEl(errorEl);
+        hideEl(contentEl);          /* never leave a stale order on screen */
+        hideEl(emptyEl);
+        return;
+      }
+
+      /* Paint from cache immediately so the page never feels blocked, then
+         let the server correct it. */
+      var cached = C.findOrder(num);
+      if (cached) {
+        hideEl(errorEl);
+        render(cached);
+      }
+
+      if (!D) {                       /* no API layer: cache is all we have */
+        if (!cached) showNotFound(num);
+        return;
+      }
+
+      D.trackOrder(num).then(function (res) {
+        if (res.ok && res.order) {
+          hideEl(errorEl);
+          render(res.order);
+          /* Keep the cached copy in step so a later offline visit is close.
+             The server shape has to be translated, not merged raw: its
+             `orderNumber`, nested `contact` and `pricing` would otherwise be
+             ignored and the cache would keep the old status. */
+          var mapped = (D.toCacheOrder && D.toCacheOrder(res.order)) || res.order;
+          if (C.findOrder(num)) C.updateOrder(num, mapped);
+          else C.addOrder(mapped);
+          try {
+            history.replaceState(null, '', 'track-order.html?order=' + encodeURIComponent(num));
+          } catch (e) { /* file:// - deep linking is best effort */ }
+
+          /* Only poll an order that is still moving. */
+          var s = String(res.order.status || '');
+          if (!/delivered|cancelled|refunded/i.test(s)) {
+            poller = D.startTracking(num, {
+              onUpdate: function (fresh) { render(fresh); },
+              onError: function () { /* transient: keep the last good paint */ }
+            });
+          }
+        } else if (res.error && res.error.isNotFound) {
+          if (!cached) showNotFound(num);
+        } else if (res.error && res.error.isNetwork) {
+          if (!cached) {
+            showPanel('You appear to be offline',
+              'We could not reach Order.uk to check ' + num + '. Showing nothing rather than guessing — reconnect and try again.');
+            showEl(emptyEl);
+            hideEl(contentEl);
+          }
+        } else if (!cached) {
+          showNotFound(num);
+        }
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        lookup(input.value);
+      });
+    }
+
+    /* deep link from the checkout confirmation */
+    var initial = '';
+    try {
+      initial = new URLSearchParams(location.search).get('order') || '';
+    } catch (e) {
+      initial = (location.search.match(/order=([^&]+)/) || [])[1] || '';
+      if (initial) { try { initial = decodeURIComponent(initial); } catch (e2) {} }
+    }
+    if (initial) {
+      input.value = initial;
+      lookup(initial);
+    } else {
+      /* nothing requested: show the prompt, never the demo order */
+      hideEl(contentEl);
+      showEl(emptyEl);
+      showInitial();
+    }
+
+    /* clicking a recent order looks it straight up */
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-track-number]') : null;
+      if (!btn) return;
+      input.value = btn.getAttribute('data-track-number');
+      lookup(input.value);
+    });
+
+    /* a new order placed in another tab should show up on refresh */
+    window.addEventListener('storage', function (e) {
+      if (e.key === C.ORDERS_KEY && input.value) lookup(input.value);
+    });
+  })();
+  </script>
+  <script src="script.js"></script>
+</body>
+</html>

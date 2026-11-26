@@ -1,0 +1,43 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Order.uk — API on Render
+#
+# Blueprint format. Point this at your repo and Render creates the service with
+# the build, start and health-check settings already correct.
+#
+# MongoDB is NOT provisioned by this blueprint. Render has no managed MongoDB,
+# so create a free M0 cluster on MongoDB Atlas, put its connection string in
+# MONGO_URI, and add your storefront's origin to CLIENT_URL. Both are marked
+# sync: false so Render prompts for them instead of committing a default that
+# would silently ship a placeholder to production.
+#
+# Railway alternative: see the README — set the root directory to server/ and
+# the start command to npm start, with the same two variables.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  - type: web
+    name: orderuk-api
+    runtime: node
+    plan: free            # 'starter' once real traffic needs more CPU/RAM
+    region: singapore     # closest to the Islamabad/Islamabad audience
+    rootDir: server       # the API is its own package, not the repo root
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      # Render injects PORT automatically; server.js already reads it.
+      - key: MONGO_URI
+        sync: false        # mongodb+srv://user:pass@cluster.mongodb.net/orderuk
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: "7d"
+      - key: BCRYPT_SALT_ROUNDS
+        value: "10"
+      - key: CLIENT_URL
+        sync: false        # https://your-app.vercel.app — the CORS allow-list

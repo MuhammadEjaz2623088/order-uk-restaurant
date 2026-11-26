@@ -1,0 +1,40 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Order.uk — storefront on Netlify
+#
+# The API is NOT hosted here. It runs on Render or Railway and its origin is
+# allow-listed in the API's CLIENT_URL, so nothing in this file opens a
+# cross-origin hole: no wildcard CORS, no /api proxy.
+#
+# Equivalent to vercel.json for teams that prefer Netlify.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[build]
+  # The storefront is hand-written HTML/CSS/JS. There is no bundler and no
+  # compile step, which is the point of choosing vanilla JS here.
+  publish = "."
+  command = ""
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# ── Headers ──────────────────────────────────────────────────────────────────
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+
+# Fingerprinted assets never change under the same name.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# HTML is the entry point to every other URL, so it must never be cached long
+# or a deploy would leave stale script references in place.
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

@@ -1,0 +1,43 @@
+{
+  "name": "orderuk-api",
+  "version": "1.0.0",
+  "description": "REST API for the Order.uk food delivery application",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node seed.js",
+    "seed:fresh": "node seed.js --drop",
+    "test": "node smoke-test.js",
+    "test:e2e": "node e2e-test.js",
+    "test:integration": "node integration-test.js",
+    "test:all": "npm run test && npm run test:e2e && npm run test:integration"
+  },
+  "keywords": [
+    "express",
+    "mongodb",
+    "mongoose",
+    "food-delivery",
+    "orderuk"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.5.1",
+    "morgan": "^1.10.0",
+    "multer": "^2.4.0"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0",
+    "mongodb-memory-server": "^11.3.0",
+    "supertest": "^7.3.0"
+  }
+}

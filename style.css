@@ -1,0 +1,308 @@
+/* =========================================================
+   ORDER.UK — Global Styles
+   ========================================================= */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: #ffffff;
+  color: #03081D;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: #FC8A06; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #e07a00; }
+
+::selection { background: #FC8A06; color: #fff; }
+
+/* =========================================================
+   HERO SECTION
+   ========================================================= */
+.hero-section {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Orange curved hero visual */
+.hero-visual-mask {
+  position: relative;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.hero-visual-mask img {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Floating status cards animation ---- */
+@keyframes float1 {
+  0%, 100% { transform: translateY(0px) rotate(-1deg); }
+  50%       { transform: translateY(-10px) rotate(1deg); }
+}
+@keyframes float2 {
+  0%, 100% { transform: translateY(0px) rotate(1deg); }
+  50%       { transform: translateY(-14px) rotate(-1deg); }
+}
+@keyframes float3 {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-8px); }
+}
+
+.animate-float-1 { animation: float1 4s ease-in-out infinite; }
+.animate-float-2 { animation: float2 5s ease-in-out infinite 0.5s; }
+.animate-float-3 { animation: float3 4.5s ease-in-out infinite 1s; }
+
+/* =========================================================
+   DEAL CARDS
+   ========================================================= */
+.deal-card {
+  background: #1a1a1a;
+}
+
+.deal-tab {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.deal-tab.active-tab {
+  background-color: #FC8A06 !important;
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   CATEGORY CARDS
+   ========================================================= */
+.category-card .rounded-2xl {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.category-card:hover .rounded-2xl {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+}
+
+/* =========================================================
+   RESTAURANT BRAND CARDS
+   ========================================================= */
+.restaurant-brand-card:hover > div:first-child {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 32px rgba(0,0,0,0.18);
+}
+
+/* =========================================================
+   APP PROMO BANNER
+   ========================================================= */
+.app-promo-banner {
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+}
+
+.store-btn {
+  box-shadow: 0 4px 12px rgba(3, 8, 29, 0.3);
+}
+
+/* =========================================================
+   PARTNER / RIDER CARDS
+   ========================================================= */
+.partner-card,
+.rider-card {
+  min-height: 240px;
+}
+
+/* =========================================================
+   FAQ ACCORDION
+   ========================================================= */
+.accordion-content {
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+  opacity: 0;
+  max-height: 0;
+}
+
+.accordion-content.open {
+  display: block;
+  opacity: 1;
+  max-height: 200px;
+}
+
+.accordion-icon.rotated {
+  transform: rotate(180deg);
+}
+
+.faq-tab {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.faq-tab.active-faq-tab {
+  background-color: #FC8A06 !important;
+  color: #ffffff !important;
+}
+
+/* =========================================================
+   STATS COUNTER BAR
+   ========================================================= */
+.stat-item p[data-target] {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* =========================================================
+   MODAL SCROLL CONTAINERS
+   ========================================================= */
+.custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #FC8A06; }
+
+/* =========================================================
+   TOPPINGS MODAL — SELECTION LIMIT HINT
+   ========================================================= */
+@keyframes limitHint {
+  0%, 100% { background-color: transparent; }
+  50%      { background-color: rgba(252, 138, 6, 0.14); }
+}
+
+.topping-item.limit-hint {
+  animation: limitHint 0.5s ease;
+  border-radius: 8px;
+}
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+footer a {
+  transition: color 0.2s ease;
+}
+
+/* =========================================================
+   NAVBAR
+   ========================================================= */
+.nav-link {
+  transition: all 0.2s ease;
+}
+
+/* =========================================================
+   GENERAL ANIMATIONS
+   ========================================================= */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.anim-fade-in-up {
+  animation: fadeInUp 0.6s ease-out both;
+}
+
+.anim-fade-in {
+  animation: fadeIn 0.5s ease-out both;
+}
+
+/* Staggered animation delays */
+.delay-100 { animation-delay: 0.1s; }
+.delay-200 { animation-delay: 0.2s; }
+.delay-300 { animation-delay: 0.3s; }
+.delay-400 { animation-delay: 0.4s; }
+.delay-500 { animation-delay: 0.5s; }
+
+/* =========================================================
+   RESPONSIVE TWEAKS
+   ========================================================= */
+@media (max-width: 640px) {
+  .hero-blob { display: none; }
+  .floating-card { display: none; }
+
+  /* Hide the promo text and location pill on mobile; the cart badge and
+     auth actions are already gated by their own hidden sm:flex / hidden lg:flex
+     classes, so they never fall under this rule. */
+  .promo-bar [data-orderuk-announcement],
+  .promo-bar #hdr-location { display: none; }
+}
+
+@media (max-width: 768px) {
+  .hero-section .md\:block {
+    display: none;
+  }
+
+  .app-promo-banner {
+    text-align: center;
+  }
+
+  .app-promo-banner .flex.items-center.gap-3 {
+    justify-content: center;
+  }
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* Smooth transitions for interactive elements */
+button, a {
+  transition: all 0.2s ease;
+}
+
+/* Process card hover */
+.process-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.process-card:hover {
+  transform: translateY(-3px);
+}
+
+/* Accordion item hover border */
+.accordion-item:hover {
+  border-color: rgba(252, 138, 6, 0.4);
+}
+
+/* Active accordion border */
+.accordion-item.is-open {
+  border-color: rgba(252, 138, 6, 0.6);
+}
+
+/* =========================================================
+   TOUCH TARGETS (coarse pointers only)
+   =========================================================
+   Gives touch users a 44px minimum target while leaving the
+   compact desktop pill geometry from the design intact.
+   Dense filter chips (size/deal/menu tabs) are excluded.
+   order.html carries this rule inline because it does not
+   link this stylesheet.
+   ========================================================= */
+@media (pointer: coarse) {
+  button:not(.size-pill):not(.deal-tab):not(.menu-tab) { min-height: 44px; }
+  a[role="button"]:not(.deal-tab) { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

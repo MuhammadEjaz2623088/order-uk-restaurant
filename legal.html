@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth overflow-x-hidden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="orderuk-api" content="http://localhost:5000/api" />
+  <title>Legal &amp; Privacy Policy | Order.uk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FC8A06',
+            'primary-dark': '#e07a00',
+            navy: '#03081D',
+            'light-gray': '#F8F9FA',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* offset anchor targets so headings don't hide under the sticky navbar */
+    .legal-section { scroll-margin-top: 96px; }
+
+    /* smooth height for the mobile policy dropdown */
+    #policy-menu { overflow: hidden; max-height: 0; transition: max-height .25s ease; }
+    #policy-menu.is-open { max-height: 320px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #policy-menu { transition: none; }
+    }
+  
+</style>
+</head>
+<body class="font-sans bg-white text-navy antialiased">
+  <!-- Availability banners. Populated by settings.js from the admin dashboard;
+       hidden by default so a normal storefront shows nothing. -->
+  <div id="orderuk-banner-maintenance" hidden class="sticky top-0 z-50 bg-amber-400 text-[#03081D] text-sm font-bold text-center py-2.5 px-4"></div>
+  <div id="orderuk-banner-paused" hidden class="sticky top-0 z-50 bg-[#FC8A06] text-white text-sm font-bold text-center py-2.5 px-4"></div>
+
+  <header>
+
+  <!-- ===================== TOP PROMO BAR ===================== -->
+  <div class="promo-bar bg-primary text-white text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <!-- Left promo text -->
+      <div class="hidden lg:flex items-center gap-2 font-semibold whitespace-nowrap justify-self-start min-w-0">
+        <span class="bg-white text-primary text-[10px] font-bold px-2 py-0.5 rounded">HOT DEAL</span>
+        <span class="truncate">Get up to <strong>-40%</strong> off your first order! Use code <strong>ORDER40</strong></span>
+      </div>
+      <!-- Center: delivery location -->
+      <div class="hidden sm:flex max-w-[150px] xs:max-w-[190px] sm:max-w-none truncate items-center gap-1.5 bg-white/20 rounded-full px-3 py-1 text-white text-xs justify-self-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Delivering to: <strong>Islamabad F7 Markaz</strong></span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <!-- Right: cart widget -->
+      <div class="flex items-center gap-2 justify-self-end">
+        <div id="cart-btn" class="cart-trigger flex items-center gap-1.5 bg-green-600 rounded-full px-3 py-1 text-white text-xs font-semibold cursor-pointer hover:bg-green-700 transition-colors" data-cart-count="0" aria-label="Open basket, 0 items, Rs. 0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 4 2 0 014 0z"/></svg>
+          <span class="ouc-count" id="header-cart-count">0 items</span>
+          <span class="ouc-total font-bold" id="header-cart-total">Rs. 0</span>
+        </div>
+        <div id="auth-topbar-actions" class="hidden sm:flex items-center gap-2 text-white text-xs">
+            <a href="index.html" data-auth-trigger="login" class="hover:underline">Sign in</a>
+            <span data-auth-sep>|</span>
+            <a href="index.html" data-auth-trigger="register" class="hover:underline">Register</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="bg-navy sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
+      <!-- Logo -->
+      <a href="index.html" class="flex items-center gap-1 text-white font-black text-xl tracking-tight">
+        <span>Order</span><span class="text-primary text-2xl leading-none">.</span><span>uk</span>
+      </a>
+      <!-- Nav links -->
+      <div class="hidden md:flex items-center gap-1">
+        <a href="index.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Home</a>
+        <a href="index.html#deals" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Featured Deals</a>
+        <a href="order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Grand Menu</a>
+        <a href="restaurant.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Restaurants</a>
+        <a href="track-order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Track Order</a>
+      </div>
+      <!-- CTA -->
+      <div id="auth-nav-actions" class="flex items-center gap-2">
+        <button class="hidden sm:block text-gray-300 text-sm font-medium hover:text-white transition-colors" data-auth-trigger="login">Login</button>
+        <button class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-1.5 rounded-full transition-colors" data-auth-trigger="register">
+          + Register
+        </button>
+        <!-- Mobile hamburger -->
+        <button id="mobile-menu-btn" aria-label="Open menu" class="md:hidden text-white ml-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-navy border-t border-white/10 px-4 pb-4">
+        <a href="index.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Home</a>
+      <a href="index.html#deals" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Featured Deals</a>
+      <a href="order.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Grand Menu</a>
+      <a href="restaurant.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Restaurants</a>
+      <a href="track-order.html" class="block text-sm font-medium py-2 text-gray-300">Track Order</a>
+    </div>
+  </nav>
+  </header>
+
+  <main class="bg-[#FBFBFB]">
+
+  <!-- ===================== BREADCRUMB ===================== -->
+  <div class="border-b border-gray-100">
+    <div class="max-w-6xl mx-auto px-4 py-3">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-gray-500 font-medium">
+        <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"/></svg>
+        <span class="text-navy font-semibold" aria-current="page">Legal &amp; Policies</span>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ===================== LEGAL & POLICIES ===================== -->
+  <section class="py-8">
+    <div class="max-w-6xl mx-auto px-4 py-8">
+
+      <!-- ── HERO HEADER ── -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p class="text-primary text-xs font-bold tracking-[0.18em] uppercase mb-2">Order.uk</p>
+            <h1 class="text-navy font-black text-3xl md:text-4xl tracking-tight leading-tight">Legal &amp; Privacy Policy</h1>
+            <p class="text-gray-500 text-sm mt-3 max-w-2xl leading-relaxed">
+              Everything you need to know about using Order.uk — the terms that govern your orders,
+              how we handle your data, the cookies we use, and how refunds work. Plain English, no surprises.
+            </p>
+          </div>
+          <span class="inline-flex items-center gap-2 self-start sm:self-center bg-primary/10 text-primary border border-primary/30 rounded-full px-4 py-2 text-xs font-bold whitespace-nowrap">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Last Updated: September 2026
+          </span>
+        </div>
+      </div>
+
+      <!-- ── 2 COLUMN LAYOUT ── -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6 items-start">
+
+        <!-- ── LEFT: STICKY SIDEBAR ── -->
+        <aside class="lg:col-span-1 lg:sticky lg:top-20">
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+
+            <!-- Mobile dropdown -->
+            <div class="lg:hidden mb-4">
+              <button type="button" id="policy-toggle" aria-expanded="false" aria-controls="policy-menu"
+                      class="w-full flex items-center justify-between gap-2 border border-gray-200 rounded-2xl px-4 py-3 text-left">
+                <span id="policy-toggle-label" class="text-navy font-bold text-sm">Terms &amp; Conditions</span>
+                <svg id="policy-chevron" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+
+              <div id="policy-menu" class="border border-gray-200 rounded-2xl mt-2">
+                <ul class="p-2 space-y-1" id="policy-menu-list">
+                  <li><a href="#terms"   class="policy-link block text-navy font-bold text-sm rounded-xl px-3 py-2.5">Terms &amp; Conditions</a></li>
+                  <li><a href="#privacy" class="policy-link block text-navy font-bold text-sm rounded-xl px-3 py-2.5">Privacy Policy</a></li>
+                  <li><a href="#cookies" class="policy-link block text-navy font-bold text-sm rounded-xl px-3 py-2.5">Cookie Policy</a></li>
+                  <li><a href="#refund"  class="policy-link block text-navy font-bold text-sm rounded-xl px-3 py-2.5">Refund Policy</a></li>
+                  <li><a href="#accessibility" class="policy-link block text-navy font-bold text-sm rounded-xl px-3 py-2.5">Accessibility</a></li>
+                  <li><a href="#modern-slavery" class="policy-link block text-navy font-bold text-sm rounded-xl px-3 py-2.5">Modern Slavery Act</a></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Desktop sidebar nav -->
+            <nav aria-label="Policy sections" class="hidden lg:block">
+              <h2 class="text-navy font-extrabold text-lg mb-4">On this page</h2>
+              <ul class="space-y-1.5" id="policy-list">
+                <li>
+                  <a href="#terms" class="policy-link flex items-center gap-3 text-sm font-bold text-navy bg-primary/10 text-primary border-l-2 border-primary rounded-r-xl px-3 py-2.5 transition-colors">
+                    <span class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                    Terms &amp; Conditions
+                  </a>
+                </li>
+                <li>
+                  <a href="#privacy" class="policy-link flex items-center gap-3 text-sm font-bold text-navy border-l-2 border-transparent rounded-r-xl px-3 py-2.5 transition-colors">
+                    <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center shrink-0">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </span>
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="#cookies" class="policy-link flex items-center gap-3 text-sm font-bold text-navy border-l-2 border-transparent rounded-r-xl px-3 py-2.5 transition-colors">
+                    <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center shrink-0">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 12a3 3 0 100-6 3 3 0 000 6zm0 0c2.5 0 4.5 1.5 4.5 4v1h-9v-1c0-2.5 2-4 4.5-4z"/></svg>
+                    </span>
+                    Cookie Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="#refund" class="policy-link flex items-center gap-3 text-sm font-bold text-navy border-l-2 border-transparent rounded-r-xl px-3 py-2.5 transition-colors">
+                    <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center shrink-0">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                    </span>
+                    Refund Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="#accessibility" class="policy-link flex items-center gap-3 text-sm font-bold text-navy border-l-2 border-transparent rounded-r-xl px-3 py-2.5 transition-colors">
+                    <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center shrink-0">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM4.5 8.5h15M6.5 8.5v4.5a4 4 0 004 4h3a4 4 0 004-4V8.5M12 17v2.5"/></svg>
+                    </span>
+                    Accessibility
+                  </a>
+                </li>
+                <li>
+                  <a href="#modern-slavery" class="policy-link flex items-center gap-3 text-sm font-bold text-navy border-l-2 border-transparent rounded-r-xl px-3 py-2.5 transition-colors">
+                    <span class="w-7 h-7 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center shrink-0">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg>
+                    </span>
+                    Modern Slavery Act
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            <!-- Support card -->
+            <div class="mt-6 pt-6 border-t border-gray-100">
+              <p class="text-gray-500 text-xs leading-relaxed">
+                Questions about any of these policies? Our support team replies within one working day.
+              </p>
+              <a href="index.html#faq"
+                 class="mt-4 inline-flex w-full items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-3 rounded-full transition-colors">
+                Contact Support
+              </a>
+            </div>
+          </div>
+        </aside>
+
+        <!-- ── RIGHT: DOCUMENT CONTENT ── -->
+        <div class="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+
+          <!-- TERMS & CONDITIONS -->
+          <section id="terms" class="legal-section">
+            <h2 class="text-navy font-extrabold text-xl md:text-2xl leading-tight">Terms &amp; Conditions</h2>
+            <div class="h-1 w-14 bg-primary rounded-full my-4"></div>
+
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              These terms govern your use of Order.uk and any order placed through our website or app.
+              By placing an order, you agree to be bound by the policies set out below, together with our
+              Acceptable Use Rules and any promotion-specific terms shown at checkout.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">1. Ordering and acceptance</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              All orders are subject to availability. An order is only accepted once the restaurant has
+              confirmed it and you receive a confirmation with an order ID. We may decline or cancel an
+              order — with a full refund — if an item is unavailable, the delivery address is outside our
+              delivery zone, or we suspect fraudulent activity.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">2. Prices and payment</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>Prices include Tax and are shown in Pakistani Rupees (Rs.).</li>
+              <li>Delivery fees, service charges and any small-order fee are shown before you confirm payment.</li>
+              <li>Promotional codes cannot be applied retrospectively and cannot be combined unless stated.</li>
+              <li>Payment is taken at checkout; cash on delivery is settled with the rider.</li>
+              <li>If a payment is declined, the order is cancelled automatically and no charge is made.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">3. Delivery</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              Delivery estimates shown at checkout are approximate. Delays may occur during peak hours,
+              adverse weather or roadworks. We are not liable for orders that arrive outside the stated
+              window, but we will always offer a remedy where food has not arrived at all.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">4. Food allergies and dietary information</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              Our restaurant partners prepare food in shared kitchens. While we display allergen information
+              supplied by each restaurant, we cannot guarantee that any item is completely free of the
+              allergens you wish to avoid. It is your responsibility to raise any allergy or dietary
+              requirement with the restaurant before ordering.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">5. Acceptable use</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              You must not use Order.uk to place fraudulent orders, resell food commercially without a
+              written agreement, interfere with the service, or attempt to gain unauthorised access to any
+              part of the platform. We may suspend accounts that breach these rules.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">6. Liability</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              Nothing in these terms limits our liability for death or personal injury caused by
+              negligence, fraud, or any other liability that cannot lawfully be limited. Otherwise our
+              total liability is limited to the value of the order concerned.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">7. Governing law</h3>
+            <p class="text-gray-600 text-sm leading-relaxed">
+              These terms are governed by the laws of England and Wales, and any dispute is subject to the
+              exclusive jurisdiction of the courts of England and Wales.
+            </p>
+          </section>
+
+          <div class="border-t border-gray-100 my-8"></div>
+
+          <!-- PRIVACY POLICY -->
+          <section id="privacy" class="legal-section">
+            <h2 class="text-navy font-extrabold text-xl md:text-2xl leading-tight">Privacy Policy</h2>
+            <div class="h-1 w-14 bg-primary rounded-full my-4"></div>
+
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              We treat your personal data with care. This policy explains what we collect, why we collect
+              it, how long we keep it and the rights you have over it, in line with the UK GDPR and the
+              Data Protection Act 2018.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">1. What we collect</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li><span class="font-semibold text-navy">Contact details</span> — name, email address and phone number.</li>
+              <li><span class="font-semibold text-navy">Delivery details</span> — street address, sector and city.</li>
+              <li><span class="font-semibold text-navy">Order data</span> — items, prices, payment status and order history.</li>
+              <li><span class="font-semibold text-navy">Technical data</span> — IP address, device type and pages visited.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">2. Why we use it</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>To process, deliver and support your order.</li>
+              <li>To take payment and prevent fraud or abuse.</li>
+              <li>To send order updates, receipts and support replies.</li>
+              <li>To send marketing emails or SMS where you have consented — you can opt out at any time.</li>
+              <li>To improve the website, our partner experience and our services.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">3. Who we share it with</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              We share only what is necessary with the restaurant fulfilling your order, the delivery
+              partner assigned to you, and our payment, hosting and analytics providers. All partners are
+              bound by contract to protect your data. We do not sell your personal information.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">4. How long we keep it</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              Order records are kept for six years to meet tax and accounting requirements. Marketing
+              preferences are kept until you unsubscribe. Technical logs are retained for up to 12 months.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">5. Your rights</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>Ask for a copy of the personal data we hold about you.</li>
+              <li>Ask us to correct data that is inaccurate or incomplete.</li>
+              <li>Request deletion where we no longer have a legal reason to keep it.</li>
+              <li>Object to, or restrict, how we use your data.</li>
+              <li>Complain to the Information Commissioner's Office (ico.org.uk).</li>
+            </ul>
+          </section>
+
+          <div class="border-t border-gray-100 my-8"></div>
+
+          <!-- COOKIE POLICY -->
+          <section id="cookies" class="legal-section">
+            <h2 class="text-navy font-extrabold text-xl md:text-2xl leading-tight">Cookie Policy</h2>
+            <div class="h-1 w-14 bg-primary rounded-full my-4"></div>
+
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              Cookies are small files stored on your device that help us run Order.uk. We keep our cookie
+              use to the minimum needed, and you can control them through your browser at any time.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">1. Cookies we use</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li><span class="font-semibold text-navy">Essential</span> — required for checkout, basket persistence and security. These cannot be switched off.</li>
+              <li><span class="font-semibold text-navy">Functional</span> — remember choices such as your preferred delivery address and display currency.</li>
+              <li><span class="font-semibold text-navy">Analytics</span> — help us understand which pages are used so we can improve the service. IP addresses are anonymised.</li>
+              <li><span class="font-semibold text-navy">Marketing</span> — set only with your consent to measure campaigns and show relevant offers.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">2. Managing cookies</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              You can block or delete cookies in your browser settings. Doing so may affect checkout — for
+              example, your basket may not persist between visits. Browsing privately will limit how many
+              cookies are stored while you browse.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">3. Consent</h3>
+            <p class="text-gray-600 text-sm leading-relaxed">
+              Non-essential cookies are only set after you accept them, and you may change your choice at
+              any time from the cookie settings link in the footer.
+            </p>
+          </section>
+
+          <div class="border-t border-gray-100 my-8"></div>
+
+          <!-- REFUND POLICY -->
+          <section id="refund" class="legal-section">
+            <h2 class="text-navy font-extrabold text-xl md:text-2xl leading-tight">Refund Policy</h2>
+            <div class="h-1 w-14 bg-primary rounded-full my-4"></div>
+
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              We want every order to be right. If something is not as expected, tell us within 24 hours of
+              delivery and we will put it right — usually far faster than you would expect.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">1. When you can get a refund</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>The restaurant cancels your order, or an item is unavailable.</li>
+              <li>Your order does not arrive, or arrives more than two hours late.</li>
+              <li>Items are missing, incorrect or clearly not of the described quality.</li>
+              <li>Food arrives cold, spoiled, or has been contaminated.</li>
+              <li>You were charged twice, or charged for an order you did not place.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">2. Partial refunds</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              If only part of your order is affected, we refund the affected items in full and the
+              delivery fee on a pro-rata basis. We do not discount a missing side dish or drink.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">3. How refunds are issued</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>Card payments are refunded to the original card, normally within 5-10 working days.</li>
+              <li>Cash on delivery refunds are processed to the payment card used at checkout.</li>
+              <li>Wallet and promotional credit are returned as store credit where a card refund is not possible.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">4. How to claim</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-6">
+              Open the Help Centre, choose your order and select the item affected — or email
+              <a href="mailto:info@tandooripizza.pk" class="text-primary font-semibold hover:underline">info@tandooripizza.pk</a>
+              with your order ID and a short description. Claims made within 24 hours are prioritised.
+            </p>
+
+            <!-- Contact support -->
+            <div class="bg-[#FBFBFB] border border-gray-100 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <span class="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+                <div>
+                  <p class="text-navy font-bold text-sm">Still need help?</p>
+                  <p class="text-gray-500 text-xs mt-1">Our support team is available 7 days a week.</p>
+                </div>
+              </div>
+              <a href="index.html#faq"
+                 class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-5 py-3 rounded-full transition-colors shrink-0">
+                Contact Support
+              </a>
+            </div>
+          </section>
+
+          <div class="border-t border-gray-100 my-8"></div>
+
+          <!-- ACCESSIBILITY -->
+          <section id="accessibility" class="legal-section">
+            <h2 class="text-navy font-extrabold text-xl md:text-2xl leading-tight">Accessibility</h2>
+            <div class="h-1 w-14 bg-primary rounded-full my-4"></div>
+
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              Order.uk is committed to making our website, app and ordering service usable by as many
+              people as possible, regardless of ability or assistive technology. This statement sets out
+              our current approach and how to tell us where we fall short.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">1. Our commitment</h3>
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              We aim to conform to the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA across
+              our customer-facing pages, including the menu, basket, checkout and order tracking views.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">2. What we support</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>Full keyboard navigation with a visible focus indicator on every interactive element.</li>
+              <li>Semantic headings, landmarks and labels, so screen readers can navigate by structure.</li>
+              <li>Text contrast that meets or exceeds the WCAG AA contrast ratio across the site.</li>
+              <li>Responsive layouts that reflow to 200% zoom and 320px-wide screens without horizontal scrolling.</li>
+              <li>Text-only alternatives for imagery, and text alternatives for icon-only buttons.</li>
+              <li>No reliance on colour alone to convey meaning — status, validation and step states are also described in text.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">3. Known limitations</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>Some restaurant menu items are supplied by partners as images only, so their descriptions may be less detailed than our own content.</li>
+              <li>Third-party embedded content (for example payment providers) is outside our control, though we choose partners that meet our accessibility requirements.</li>
+              <li>Live order tracking updates are announced politely to screen readers but are not yet available in a fully customisable audio format.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">4. Feedback and support</h3>
+            <p class="text-gray-600 text-sm leading-relaxed">
+              If you encounter a barrier, email
+              <a href="mailto:info@tandooripizza.pk" class="text-primary font-semibold hover:underline">info@tandooripizza.pk</a>
+              with the page you were on and a short description. We will respond within five working days
+              and work with you to provide the information in an alternative format where needed.
+            </p>
+          </section>
+
+          <div class="border-t border-gray-100 my-8"></div>
+
+          <!-- MODERN SLAVERY ACT -->
+          <section id="modern-slavery" class="legal-section">
+            <h2 class="text-navy font-extrabold text-xl md:text-2xl leading-tight">Modern Slavery Act</h2>
+            <div class="h-1 w-14 bg-primary rounded-full my-4"></div>
+
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+              This statement is made on behalf of Order.uk Ltd under section 54 of the Modern Slavery Act
+              2015, and covers our own operations and the supply chain behind every order placed through
+              the platform.
+            </p>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">1. Our organisation</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>Registered office: Islamabad, Pakistan.</li>
+              <li>Registered company number: 09876543.</li>
+              <li>Our board and senior leadership are reviewed annually against this statement.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">2. Our supply chain</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>All restaurant partners must sign our supplier code of conduct, which addresses forced labour, human trafficking, and freedom of movement.</li>
+              <li>Suppliers providing hospitality, cleaning or logistics services to our offices are subject to proportionate due diligence before onboarding.</li>
+              <li>We conduct risk assessments annually, and additional checks where a partner operates in a higher-risk region or sector.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">3. Our policies and procedures</h3>
+            <ul class="list-disc pl-5 space-y-2 text-gray-600 text-sm leading-relaxed mb-4">
+              <li>We do not knowingly use suppliers associated with modern slavery or human trafficking.</li>
+              <li>We operate a zero-tolerance approach and will terminate any contract where a breach is identified.</li>
+              <li>Modern slavery is included in our annual staff training and our whistleblowing policy is available to every employee and contractor.</li>
+              <li>We publish this statement annually and review it on an annual basis or whenever our supply chain changes materially.</li>
+            </ul>
+            <h3 class="text-navy font-bold text-base mt-6 mb-2">4. Raising a concern</h3>
+            <p class="text-gray-600 text-sm leading-relaxed">
+              Concerns can be raised confidentially through the Help Centre or emailed to
+              <a href="mailto:info@tandooripizza.pk" class="text-primary font-semibold hover:underline">info@tandooripizza.pk</a>.
+              We investigate every report and will never penalise anyone who raises a concern in good faith.
+            </p>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- Mobile bottom actions -->
+      <div class="lg:hidden flex flex-col gap-3 mt-6">
+        <a href="index.html#faq"
+           class="w-full text-center bg-white hover:bg-gray-50 border border-gray-200 text-navy text-sm font-bold px-6 py-3.5 rounded-2xl transition-colors">
+          Need Help?
+        </a>
+        <a href="order.html"
+           class="w-full text-center bg-primary hover:bg-primary-dark text-white text-sm font-black px-6 py-3.5 rounded-2xl shadow-lg transition-colors">
+          Start an Order
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="bg-navy text-white pt-16 pb-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+        <!-- Brand col -->
+        <div class="lg:col-span-1">
+          <a href="index.html" class="flex items-center gap-1 text-white font-black text-2xl tracking-tight mb-4">
+            <span>Order</span><span class="text-primary text-3xl leading-none">.</span><span>uk</span>
+          </a>
+          <p class="text-gray-400 text-sm leading-relaxed mb-5">
+            Get the best restaurants delivered to your door in minutes. Fresh, fast, and affordable.
+          </p>
+          <!-- Newsletter -->
+          <p class="text-white font-semibold text-sm mb-2">Subscribe for deals</p>
+          <div class="flex items-center bg-white/10 rounded-full overflow-hidden border border-white/20">
+            <input type="email" placeholder="Your email address" class="h-11 bg-transparent text-white text-xs px-4 py-2.5 outline-none flex-1 placeholder-gray-500" />
+            <button class="h-11 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 transition-colors">
+              Subscribe
+            </button>
+          </div>
+          <!-- App badges -->
+          <div class="flex items-center gap-2 mt-4 flex-wrap">
+            <a href="https://apple.com/app-store" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 1.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <span class="text-[10px] font-semibold">App Store</span>
+            </a>
+            <a href="https://play.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M3.18 23.76c.3.17.64.24.99.2l12.25-12.25-2.83-2.83L3.18 23.76zm16.4-12.37l-2.44-1.41-3.16 3.16 3.16 3.16 2.47-1.43c.7-.4.7-1.08-.03-1.48zM2.16 1.04C2.06 1.27 2 1.53 2 1.84v20.33c0 .31.06.57.17.79l.08.07 11.38-11.38v-.27L2.24.96l-.08.08zm10.47 9.67L3.18.24c-.35-.04-.69.03-.99.2l10.41 10.4-.97-.13z"/></svg>
+              <span class="text-[10px] font-semibold">Google Play</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Get to know us -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Get to Know Us</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">About Order.uk</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Careers</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Press &amp; News</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Blog</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Investor Relations</a></li>
+          </ul>
+        </div>
+
+        <!-- Legal Pages -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Legal Pages</h4>
+          <ul class="space-y-2.5">
+            <li><a href="legal.html#terms" class="text-gray-400 text-sm hover:text-primary transition-colors">Terms &amp; Conditions</a></li>
+            <li><a href="legal.html#privacy" class="text-gray-400 text-sm hover:text-primary transition-colors">Privacy Policy</a></li>
+            <li><a href="legal.html#cookies" class="text-gray-400 text-sm hover:text-primary transition-colors">Cookie Policy</a></li>
+            <li><a href="legal.html#accessibility" class="text-gray-400 text-sm hover:text-primary transition-colors">Accessibility</a></li>
+            <li><a href="legal.html#modern-slavery" class="text-gray-400 text-sm hover:text-primary transition-colors">Modern Slavery Act</a></li>
+          </ul>
+        </div>
+
+        <!-- Important Links -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Important Links</h4>
+          <ul class="space-y-2.5">
+            <li><a href="index.html#faq" class="text-gray-400 text-sm hover:text-primary transition-colors">Help Centre</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Partner with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Ride with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Gift Cards</a></li>
+            <li><a href="index.html#deals" class="text-gray-400 text-sm hover:text-primary transition-colors">Promo Codes</a></li>
+          </ul>
+          <!-- Social icons -->
+          <div class="flex items-center gap-3 mt-5">
+            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+            </a>
+            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
+            </a>
+            <a href="https://snapchat.com" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.518.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="text-gray-500 text-xs">© 2024 Order.uk. All rights reserved.</p>
+        <div class="flex items-center gap-4">
+          <a href="legal.html#privacy" class="text-gray-500 text-xs hover:text-primary transition-colors">Privacy Policy</a>
+          <a href="legal.html#terms" class="text-gray-500 text-xs hover:text-primary transition-colors">Terms of Service</a>
+          <a href="legal.html#cookies" class="text-gray-500 text-xs hover:text-primary transition-colors">Cookies</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    'use strict';
+
+    /* ── Mobile nav toggle (same behaviour as index.html) ── */
+    const mobileBtn  = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (mobileBtn && mobileMenu) {
+      mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+      document.addEventListener('click', e => {
+        if (!mobileBtn.contains(e.target) && !mobileMenu.contains(e.target)) {
+          mobileMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    /* ── Policy sections + nav links ── */
+    const sections = Array.from(document.querySelectorAll('.legal-section'));
+    const links    = Array.from(document.querySelectorAll('.policy-link'));
+
+    const policyToggle      = document.getElementById('policy-toggle');
+    const policyMenu        = document.getElementById('policy-menu');
+    const policyToggleLabel = document.getElementById('policy-toggle-label');
+    const policyChevron     = document.getElementById('policy-chevron');
+
+    const ACTIVE = ['bg-primary/10', 'text-primary', 'border-primary'];
+    const IDLE   = ['text-navy', 'border-transparent'];
+
+    /* Highlight a section across both the sidebar and the mobile menu */
+    function setActive(hash) {
+      links.forEach(link => {
+        if (link.getAttribute('href') === hash) {
+          link.classList.add(...ACTIVE);
+          link.classList.remove(...IDLE);
+        } else {
+          link.classList.remove(...ACTIVE);
+          link.classList.add(...IDLE);
+        }
+      });
+
+      const current = links.find(l => l.getAttribute('href') === hash);
+      if (current && policyToggleLabel) {
+        policyToggleLabel.textContent = current.textContent.trim();
+      }
+    }
+
+    /* ── Mobile dropdown ── */
+    if (policyToggle && policyMenu && policyChevron) {
+      policyToggle.addEventListener('click', () => {
+        const open = policyMenu.classList.toggle('is-open');
+        policyToggle.setAttribute('aria-expanded', String(open));
+        policyChevron.classList.toggle('rotate-180', open);
+      });
+
+      /* Close the dropdown after picking a section (mobile only) */
+      policyMenu.addEventListener('click', e => {
+        if (!e.target.closest('.policy-link')) return;
+        policyMenu.classList.remove('is-open');
+        policyToggle.setAttribute('aria-expanded', 'false');
+        policyChevron.classList.remove('rotate-180');
+      });
+
+      document.addEventListener('click', e => {
+        if (policyMenu.classList.contains('is-open') &&
+            !policyMenu.contains(e.target) && !policyToggle.contains(e.target)) {
+          policyMenu.classList.remove('is-open');
+          policyToggle.setAttribute('aria-expanded', 'false');
+          policyChevron.classList.remove('rotate-180');
+        }
+      });
+    }
+
+    /* ── Scroll-spy: keep the active section in sync while reading ── */
+    if ('IntersectionObserver' in window) {
+      const spy = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) setActive('#' + entry.target.id);
+        });
+      }, { rootMargin: '-30% 0px -60% 0px', threshold: 0 });
+      sections.forEach(s => spy.observe(s));
+    }
+
+    /* Default state */
+    setActive(location.hash || '#terms');
+  </script>
+  <script src="auth.js"></script>
+<script src="catalog.js"></script>
+<script src="api.js"></script>
+<script src="sync.js"></script>
+<script src="settings.js"></script>
+<script src="script.js"></script>
+</body>

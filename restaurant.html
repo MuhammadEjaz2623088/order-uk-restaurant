@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth overflow-x-hidden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="orderuk-api" content="http://localhost:5000/api" />
+  <title>McDonald's Islamabad | Order.uk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary:      '#FC8A06',
+            'primary-dark':'#e07a00',
+            navy:          '#03081D',
+            'light-gray':  '#F8F9FA',
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* ---- sticky filter bar offset ---- */
+    .filter-bar { position: sticky; top: 0; z-index: 30; }
+
+    /* ---- menu filter pill active ---- */
+    .menu-tab.active-menu-tab { background: #03081D; color: #fff; }
+
+    /* ---- food card hover ---- */
+    .food-card { transition: box-shadow .2s, transform .2s; }
+    .food-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.12); transform: translateY(-2px); }
+
+    /* ---- add-to-cart button ---- */
+    .add-btn { transition: background .15s, transform .15s; }
+    .add-btn:hover  { background: #FC8A06; transform: scale(1.08); }
+    .add-btn:active { transform: scale(.95); }
+
+    /* ---- star rating ---- */
+    .star-filled { color: #FC8A06; }
+    .star-empty  { color: #d1d5db; }
+
+    /* ---- map tile background ---- */
+    .map-bg {
+      background-image:
+        repeating-linear-gradient(0deg,   rgba(252,138,6,.07) 0px, rgba(252,138,6,.07) 1px, transparent 1px, transparent 40px),
+        repeating-linear-gradient(90deg,  rgba(252,138,6,.07) 0px, rgba(252,138,6,.07) 1px, transparent 1px, transparent 40px),
+        linear-gradient(135deg, #e8f4e8 0%, #d4e8d4 40%, #c8dfc8 60%, #e0eee0 100%);
+    }
+
+    /* ---- review card ---- */
+    .review-card { transition: box-shadow .2s; }
+    .review-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.1); }
+
+    /* ---- floating badge pulse ---- */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: .4; }
+    }
+    .pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+  
+</style>
+</head>
+<body class="font-sans bg-white text-navy antialiased">
+  <!-- Availability banners. Populated by settings.js from the admin dashboard;
+       hidden by default so a normal storefront shows nothing. -->
+  <div id="orderuk-banner-maintenance" hidden class="sticky top-0 z-50 bg-amber-400 text-[#03081D] text-sm font-bold text-center py-2.5 px-4"></div>
+  <div id="orderuk-banner-paused" hidden class="sticky top-0 z-50 bg-[#FC8A06] text-white text-sm font-bold text-center py-2.5 px-4"></div>
+
+
+<!-- ================================================================
+     HEADER — PROMO BAR + NAV
+     ================================================================ -->
+<header>
+  <!-- Promo bar -->
+  <div class="bg-primary text-white text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <!-- Left -->
+      <div class="hidden lg:flex items-center gap-2 font-semibold whitespace-nowrap justify-self-start min-w-0">
+        <span class="bg-white text-primary text-[10px] font-bold px-2 py-0.5 rounded">HOT DEAL</span>
+        <span class="truncate">Get up to <strong>-40%</strong> off your first order! Use code <strong>ORDER40</strong></span>
+      </div>
+      <!-- Centre: location -->
+      <div class="hidden sm:flex max-w-[150px] xs:max-w-[190px] sm:max-w-none truncate items-center gap-1.5 bg-white/20 rounded-full px-3 py-1 text-white text-xs justify-self-center cursor-pointer hover:bg-white/30 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Delivering to: <strong>Islamabad F7 Markaz</strong></span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <!-- Right: cart -->
+      <div class="flex items-center gap-2 justify-self-end">
+        <div id="cart-badge" class="flex items-center gap-1.5 bg-green-600 rounded-full px-3 py-1 text-white text-xs font-semibold cursor-pointer hover:bg-green-700 transition-colors" data-cart-count="0" aria-label="Open basket, 0 items, Rs. 0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span id="header-cart-count" class="header-cart-count">0 items</span>
+          <span id="header-cart-total" class="font-bold header-cart-total">Rs. 0</span>
+        </div>
+        <div id="auth-topbar-actions" class="hidden sm:flex items-center gap-2 text-white text-xs">
+          <a href="index.html" data-auth-trigger="login" class="hover:underline">Sign in</a>
+          <span data-auth-sep>|</span>
+          <a href="index.html" data-auth-trigger="register" class="hover:underline">Register</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="bg-navy sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
+      <a href="index.html" class="flex items-center gap-0.5 text-white font-black text-xl tracking-tight">
+        <span>Order</span><span class="text-primary text-2xl leading-none">.</span><span>uk</span>
+      </a>
+      <div class="hidden md:flex items-center gap-1">
+        <a href="index.html"  class="text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Home</a>
+        <a href="index.html#deals"       class="text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Featured Deals</a>
+        <a href="order.html"  class="text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Grand Menu</a>
+        <a href="restaurant.html" class="text-sm font-medium px-4 py-1.5 rounded-full text-white bg-primary">Restaurants</a>
+        <a href="track-order.html"         class="text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Track Order</a>
+      </div>
+      <div id="auth-nav-actions" class="flex items-center gap-2">
+        <button class="hidden sm:block text-gray-300 text-sm font-medium hover:text-white transition-colors" data-auth-trigger="login">Login</button>
+        <button class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-1.5 rounded-full transition-colors" data-auth-trigger="register">+ Register</button>
+        <button id="mob-btn" aria-label="Open menu" class="md:hidden text-white ml-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="mob-menu" class="hidden md:hidden bg-navy border-t border-white/10 px-4 pb-4">
+      <a href="index.html"             class="block text-sm py-2 border-b border-white/10 text-gray-300">Home</a>
+      <a href="index.html#deals"       class="block text-sm py-2 border-b border-white/10 text-gray-300">Featured Deals</a>
+      <a href="order.html"  class="block text-sm py-2 border-b border-white/10 text-gray-300">Grand Menu</a>
+      <a href="restaurant.html" class="block text-sm py-2 border-b border-white/10 text-primary">Restaurants</a>
+      <a href="track-order.html"         class="block text-sm py-2 text-gray-300">Track Order</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+
+<!-- ================================================================
+     SECTION 1 — BREADCRUMB
+     ================================================================ -->
+<div class="bg-light-gray border-b border-gray-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-1.5 text-xs text-gray-500">
+    <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+    <a href="index.html#restaurants" class="hover:text-primary transition-colors">Restaurants</a>
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+    <span class="text-navy font-medium">McDonald's Islamabad</span>
+  </div>
+</div>
+
+<!-- ================================================================
+     SECTION 2 — RESTAURANT HERO BANNER
+     ================================================================ -->
+<section class="bg-navy py-0 overflow-hidden">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="relative rounded-b-3xl overflow-hidden min-h-[220px] md:min-h-[260px]">
+      <!-- Cover image -->
+      <img
+        src="https://images.unsplash.com/photo-1619881590738-a111d176d906?w=1400&h=340&fit=crop&q=80"
+        alt="McDonald's restaurant cover"
+        class="absolute inset-0 w-full h-full object-cover opacity-25"
+      />
+      <!-- Dark gradient overlay -->
+      <div class="absolute inset-0 bg-gradient-to-r from-navy via-navy/85 to-navy/30"></div>
+
+      <!-- Content -->
+      <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 p-6 md:p-8">
+        <!-- Left -->
+        <div class="flex-1 min-w-0">
+          <!-- Logo + name row -->
+          <div class="flex items-center gap-4 mb-3">
+            <div class="w-16 h-16 rounded-2xl bg-red-600 flex items-center justify-center shrink-0 shadow-xl">
+              <span class="text-white font-black text-4xl leading-none" style="font-family:Arial Black,sans-serif">M</span>
+            </div>
+            <div>
+              <h1 class="text-white font-black text-2xl md:text-3xl leading-tight">McDonald's</h1>
+              <p class="text-primary font-semibold text-sm">Islamabad</p>
+            </div>
+          </div>
+
+          <!-- Meta badges row -->
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <!-- Delivery time -->
+            <span class="flex items-center gap-1 bg-white/10 border border-white/20 text-white text-xs font-medium px-3 py-1 rounded-full">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              20–30 min
+            </span>
+            <!-- Min order -->
+            <span class="flex items-center gap-1 bg-white/10 border border-white/20 text-white text-xs font-medium px-3 py-1 rounded-full">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+              Min. Rs. 1,200
+            </span>
+            <!-- Delivery fee -->
+            <span class="flex items-center gap-1 bg-white/10 border border-white/20 text-white text-xs font-medium px-3 py-1 rounded-full">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
+              Rs. 150 delivery
+            </span>
+          </div>
+
+          <!-- Open status pill -->
+          <span class="inline-flex items-center gap-1.5 bg-[#FC8A06] text-white rounded-full px-4 py-1 text-sm font-semibold shadow-lg">
+            <span class="pulse-dot w-2 h-2 rounded-full bg-white inline-block"></span>
+            Open until 03:00 AM
+          </span>
+        </div>
+
+        <!-- Right: rating card + burger image -->
+        <div class="flex items-end gap-4 shrink-0">
+          <!-- Rating card -->
+          <div class="bg-white rounded-2xl shadow-2xl px-5 py-4 text-center min-w-[110px]">
+            <p class="text-navy font-black text-3xl leading-none mb-1">3.4</p>
+            <div class="flex justify-center gap-0.5 mb-1">
+              <span class="star-filled text-base">★</span>
+              <span class="star-filled text-base">★</span>
+              <span class="star-filled text-base">★</span>
+              <span class="star-empty text-base">★</span>
+              <span class="star-empty text-base">★</span>
+            </div>
+            <p class="text-gray-400 text-[10px] font-medium">248 reviews</p>
+          </div>
+          <!-- Featured burger image -->
+          <div class="hidden sm:block">
+            <img
+              src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=220&h=180&fit=crop&q=80"
+              alt="Featured burger"
+              class="w-[180px] h-[150px] object-cover rounded-2xl shadow-2xl border-2 border-primary/30"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-bar: "All offers from McDonald's Islamabad" -->
+    <div class="flex items-center justify-between py-3 px-1 border-t border-white/10">
+      <p class="text-white font-semibold text-base">
+        <span class="text-primary">All Offers</span> from McDonald's Islamabad
+      </p>
+      <a href="#" class="text-primary text-sm font-semibold hover:underline flex items-center gap-1">
+        View all offers
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 3 — MENU FILTER BAR (sticky, orange bg)
+     ================================================================ -->
+<div class="filter-bar bg-primary shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 min-h-[52px] py-2 sm:py-0 sm:h-12">
+      <!-- Filter tabs -->
+      <div class="flex items-center gap-1 overflow-x-auto flex-1 pr-4 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden" id="menu-tabs">
+        <button class="menu-tab shrink-0 active-menu-tab text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-navy text-white" data-section="offers">Offers</button>
+        <button class="menu-tab shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-white/20 text-white hover:bg-navy hover:text-white" data-section="burgers">Burgers</button>
+        <button class="menu-tab shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-white/20 text-white hover:bg-navy hover:text-white" data-section="fries">Fries</button>
+        <button class="menu-tab shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-white/20 text-white hover:bg-navy hover:text-white" data-section="drinks">Cold Drinks</button>
+        <button class="menu-tab shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-white/20 text-white hover:bg-navy hover:text-white" data-section="desserts">Desserts</button>
+        <button class="menu-tab shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-white/20 text-white hover:bg-navy hover:text-white" data-section="breakfast">Breakfast</button>
+        <button class="menu-tab shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-white/20 text-white hover:bg-navy hover:text-white" data-section="sides">Sides</button>
+        <button class="menu-tab shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all bg-white/20 text-white hover:bg-navy hover:text-white" data-section="wraps">Wraps</button>
+      </div>
+    <!-- Search -->
+    <div class="hidden sm:flex items-center bg-white rounded-full overflow-hidden shrink-0 shadow-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-gray-400 ml-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input id="menu-search" type="text" placeholder="Search from menu..." class="text-xs text-gray-700 outline-none py-2 px-2 w-40 placeholder-gray-400" />
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     SECTION 4 — TOP DISCOUNT PROMO CARDS
+     ================================================================ -->
+<section id="offers" class="menu-section py-8 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <!-- Promo 1: First Order Discount -->
+      <div class="promo-deal-card relative rounded-2xl overflow-hidden h-48 shadow-sm group cursor-pointer" data-product-link role="link" tabindex="0">
+        <img src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&h=300&fit=crop&q=80" alt="First Order Discount" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+        <div class="absolute bottom-0 left-0 right-0 p-4">
+          <p class="text-white font-bold text-base">First Order Discount</p>
+        </div>
+      </div>
+      <!-- Promo 2: Vegan Discount -->
+      <div class="promo-deal-card relative rounded-2xl overflow-hidden h-48 shadow-sm group cursor-pointer" data-product-link role="link" tabindex="0">
+        <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&h=300&fit=crop&q=80" alt="Vegan Discount" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+        <div class="absolute bottom-0 left-0 right-0 p-4">
+          <p class="text-white font-bold text-base">Vegan Discount</p>
+        </div>
+      </div>
+      <!-- Promo 3: Free Ice Cream Offer -->
+      <div class="promo-deal-card relative rounded-2xl overflow-hidden h-48 shadow-sm group cursor-pointer" data-product-link role="link" tabindex="0">
+        <img src="https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?w=600&h=300&fit=crop&q=80" alt="Free Ice Cream" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+        <div class="absolute bottom-0 left-0 right-0 p-4">
+          <p class="text-white font-bold text-base">Free Ice Cream Offer</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 5a — FOOD GRID: BURGERS
+     ================================================================ -->
+<section id="burgers" class="menu-section py-8 bg-light-gray">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-navy font-black text-xl mb-5 flex items-center gap-2">
+      Burgers
+      <span class="text-primary text-sm font-semibold">(6 items)</span>
+    </h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="burgers-grid">
+
+      <!-- Card 1: Big Mac -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Big Mac" data-price="1550">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Big Mac</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Two beef patties, special sauce, lettuce, cheese, pickles, onions on a sesame seed bun.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 1,550</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300&h=300&fit=crop&q=80" alt="Big Mac" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add Big Mac to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Card 2: Quarter Pounder -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Quarter Pounder" data-price="1750">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Quarter Pounder with Cheese</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Fresh beef quarter-pound patty, two slices of melted cheese, pickles, onions, ketchup and mustard.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 1,750</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=300&h=300&fit=crop&q=80" alt="Quarter Pounder" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Card 3: McDouble -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="McDouble" data-price="1150">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">McDouble</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Two beef patties, a slice of American cheese, pickles, onions, ketchup and mustard.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 1,150</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=300&h=300&fit=crop&q=80" alt="McDouble" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Card 4: McChicken -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="McChicken" data-price="1350">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">McChicken Sandwich</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">A crispy, seasoned chicken fillet with shredded lettuce and mayo on a toasted bun.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 1,350</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1626082888503-cdbb10bef288?w=300&h=300&fit=crop&q=80" alt="McChicken" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Card 5: Filet-O-Fish -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Filet-O-Fish" data-price="1250">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Filet-O-Fish</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">MSC certified sustainable fish fillet, tartare sauce and a slice of cheese in a steamed bun.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 1,250</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1624300629298-e9de39c13be5?w=300&h=300&fit=crop&q=80" alt="Filet-O-Fish" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Card 6: McPlant -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="McPlant Burger" data-price="1450">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">McPlant Burger</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Plant-based patty with vegan sauce, shredded lettuce, tomato and pickles on a vegan bun.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 1,450</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1511688878353-3a2f5be94cd7?w=300&h=300&fit=crop&q=80" alt="McPlant" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 5b — FOOD GRID: FRIES
+     ================================================================ -->
+<section id="fries" class="menu-section py-8 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-navy font-black text-xl mb-5 flex items-center gap-2">
+      Fries
+      <span class="text-primary text-sm font-semibold">(4 items)</span>
+    </h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+      <!-- Large Fries -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Large Fries" data-price="700">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Large Fries</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Our world-famous golden, crispy fries, lightly salted to perfection. Large serving.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 700</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=300&h=300&fit=crop&q=80" alt="Large Fries" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Medium Fries -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Medium Fries" data-price="600">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Medium Fries</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Golden crispy fries lightly salted. Medium portion — the perfect side.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 600</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?w=300&h=300&fit=crop&q=80" alt="Medium Fries" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Small Fries -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Small Fries" data-price="450">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Small Fries</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Classic McDonald's fries, lightly salted. Small serving — great with any burger.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 450</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1561758033-d89a9ad46330?w=300&h=300&fit=crop&q=80" alt="Small Fries" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Cheesy Bacon Fries -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Cheesy Bacon Fries" data-price="850">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Cheesy Bacon Fries</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Large fries topped with a rich cheddar cheese sauce and crispy bacon bits.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 850</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1518013431117-eb1465fa5752?w=300&h=300&fit=crop&q=80" alt="Cheesy Bacon Fries" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 5c — FOOD GRID: COLD DRINKS
+     ================================================================ -->
+<section id="drinks" class="menu-section py-8 bg-light-gray">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-navy font-black text-xl mb-5 flex items-center gap-2">
+      Cold Drinks
+      <span class="text-primary text-sm font-semibold">(6 items)</span>
+    </h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+      <!-- Coca-Cola Large -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Coca-Cola Large" data-price="550">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Coca-Cola Large</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Refreshing Coca-Cola served over ice. Large size 500ml.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 550</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1618897996318-5a901fa6ca71?w=300&h=300&fit=crop&q=80" alt="Coke Large" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Fanta Orange -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Fanta Orange" data-price="500">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Fanta Orange</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Bright, bubbly Fanta Orange served ice cold. Medium 400ml.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 500</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1603569283847-aa295f0d016a?w=300&h=300&fit=crop&q=80" alt="Fanta" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Sprite -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Sprite" data-price="500">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Sprite</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Crisp, clean lemon-lime flavour. Served over ice. Medium 400ml.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 500</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?w=300&h=300&fit=crop&q=80" alt="Sprite" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Strawberry Milkshake -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Strawberry Milkshake" data-price="700">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Strawberry Milkshake</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Thick, creamy strawberry milkshake made with real dairy. Medium size.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 700</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1568901839119-631418a3910d?w=300&h=300&fit=crop&q=80" alt="Milkshake" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Orange Juice -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Orange Juice" data-price="600">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Orange Juice</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">100% pressed orange juice, chilled and ready to drink. 300ml carton.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 600</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=300&h=300&fit=crop&q=80" alt="OJ" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+      <!-- Still Water -->
+      <div class="food-card flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-gray-100 relative cursor-pointer" data-product-link data-name="Still Water" data-price="350">
+        <div class="flex-1 min-w-0 mr-4">
+          <p class="text-navy font-bold text-sm mb-1 leading-tight">Still Water</p>
+          <p class="text-gray-500 text-xs leading-relaxed line-clamp-2">Chilled still mineral water. 500ml bottle. Refreshing and light.</p>
+          <p class="text-black font-black text-base mt-2">Rs. 350</p>
+        </div>
+        <div class="relative w-28 h-28 shrink-0">
+          <img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&h=300&fit=crop&q=80" alt="Water" class="w-full h-full object-cover rounded-xl shadow-inner" />
+          <button class="add-btn absolute bottom-3 right-3 w-8 h-8 bg-black text-white rounded-full flex items-center justify-center shadow-lg font-bold text-lg leading-none hover:bg-primary transition-colors" aria-label="Add to cart">+</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 6 — INFO GRID: DELIVERY / CONTACT / HOURS
+     ================================================================ -->
+<section class="py-10 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+      <!-- Col 1: Delivery Information -->
+      <div class="bg-light-gray rounded-2xl p-6">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-9 h-9 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg>
+          </div>
+          <h3 class="text-navy font-bold text-sm">Delivery Information</h3>
+        </div>
+        <ul class="space-y-3">
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Estimated Time</p>
+              <p class="text-gray-500 text-xs">20–30 minutes</p>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Minimum Order</p>
+              <p class="text-gray-500 text-xs">Rs. 1,200</p>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Delivery Fee</p>
+              <p class="text-gray-500 text-xs">Rs. 150</p>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Payment Methods</p>
+              <p class="text-gray-500 text-xs">Cards, PayPal, Apple Pay</p>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Delivery Area</p>
+              <p class="text-gray-500 text-xs">Up to 5 miles radius</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Col 2: Contact Information -->
+      <div class="bg-light-gray rounded-2xl p-6">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-9 h-9 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+          </div>
+          <h3 class="text-navy font-bold text-sm">Contact Information</h3>
+        </div>
+        <ul class="space-y-3">
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Phone</p>
+              <a href="tel:+9251222222222" class="text-gray-500 text-xs hover:text-primary transition-colors">+92 51 222 222 222</a>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Email</p>
+              <a href="mailto:islamabad@mcdonalds.pk" class="text-gray-500 text-xs hover:text-primary transition-colors">islamabad@mcdonalds.pk</a>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Address</p>
+              <p class="text-gray-500 text-xs">Main Boulevard, F-7 Markaz,<br/>Islamabad</p>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+            <div>
+              <p class="text-navy text-xs font-semibold">Website</p>
+              <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">mcdonalds.pk</a>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Col 3: Operational Hours — dark navy card -->
+      <div class="bg-navy rounded-2xl p-6 text-white">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-9 h-9 bg-white/10 rounded-xl flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <h3 class="text-white font-bold text-sm">Operational Hours</h3>
+        </div>
+        <ul class="space-y-2">
+          <li class="flex items-center justify-between py-1.5 border-b border-white/10">
+            <span class="text-gray-300 text-xs font-medium">Monday</span>
+            <span class="text-white text-xs font-semibold">06:00 – 03:00</span>
+          </li>
+          <li class="flex items-center justify-between py-1.5 border-b border-white/10">
+            <span class="text-gray-300 text-xs font-medium">Tuesday</span>
+            <span class="text-white text-xs font-semibold">06:00 – 03:00</span>
+          </li>
+          <li class="flex items-center justify-between py-1.5 border-b border-white/10">
+            <span class="text-gray-300 text-xs font-medium">Wednesday</span>
+            <span class="text-white text-xs font-semibold">06:00 – 03:00</span>
+          </li>
+          <li class="flex items-center justify-between py-1.5 border-b border-white/10">
+            <span class="text-gray-300 text-xs font-medium">Thursday</span>
+            <span class="text-white text-xs font-semibold">06:00 – 03:00</span>
+          </li>
+          <li class="flex items-center justify-between py-1.5 border-b border-white/10">
+            <span class="text-gray-300 text-xs font-medium">Friday</span>
+            <span class="text-primary text-xs font-bold">Open 24 hrs</span>
+          </li>
+          <li class="flex items-center justify-between py-1.5 border-b border-white/10">
+            <span class="text-gray-300 text-xs font-medium">Saturday</span>
+            <span class="text-primary text-xs font-bold">Open 24 hrs</span>
+          </li>
+          <li class="flex items-center justify-between py-1.5">
+            <span class="text-gray-300 text-xs font-medium">Sunday</span>
+            <span class="text-white text-xs font-semibold">07:00 – 01:00</span>
+          </li>
+        </ul>
+        <div class="mt-4 bg-primary/20 border border-primary/30 rounded-xl px-3 py-2 flex items-center gap-2">
+          <span class="pulse-dot w-2 h-2 rounded-full bg-primary inline-block shrink-0"></span>
+          <span class="text-primary text-xs font-bold">Currently Open</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 7 — LOCATION MAP
+     ================================================================ -->
+<section class="py-10 bg-light-gray">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-navy font-black text-xl mb-5">Find Us</h2>
+    <div class="relative rounded-3xl overflow-hidden h-72 md:h-96 shadow-lg">
+      <!-- Map tile background -->
+      <div class="map-bg absolute inset-0 w-full h-full"></div>
+
+      <!-- SVG road lines overlay -->
+      <svg class="absolute inset-0 w-full h-full opacity-40" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice">
+        <line x1="0" y1="200" x2="800" y2="200" stroke="#aaa" stroke-width="8"/>
+        <line x1="0" y1="120" x2="800" y2="120" stroke="#bbb" stroke-width="4"/>
+        <line x1="0" y1="300" x2="800" y2="300" stroke="#bbb" stroke-width="4"/>
+        <line x1="200" y1="0"  x2="200" y2="400" stroke="#bbb" stroke-width="5"/>
+        <line x1="500" y1="0"  x2="500" y2="400" stroke="#bbb" stroke-width="5"/>
+        <line x1="350" y1="0"  x2="350" y2="400" stroke="#ccc" stroke-width="3"/>
+        <line x1="0"   y1="270" x2="800" y2="270" stroke="#ccc" stroke-width="3"/>
+        <!-- Blocks -->
+        <rect x="220" y="130" width="120" height="60" rx="4" fill="#c8dfc8" opacity="0.8"/>
+        <rect x="360" y="130" width="120" height="60" rx="4" fill="#c8dfc8" opacity="0.8"/>
+        <rect x="220" y="210" width="120" height="70" rx="4" fill="#c8dfc8" opacity="0.8"/>
+        <rect x="520" y="130" width="80" height="55" rx="4" fill="#c8dfc8" opacity="0.8"/>
+        <rect x="520" y="210" width="80" height="70" rx="4" fill="#c8dfc8" opacity="0.8"/>
+      </svg>
+
+      <!-- Map pin -->
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center">
+        <div class="w-10 h-10 bg-primary rounded-full flex items-center justify-center shadow-2xl border-4 border-white">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </div>
+        <div class="w-1 h-3 bg-primary/60 rounded-b"></div>
+      </div>
+
+      <!-- Overlay address card -->
+      <div class="absolute bottom-5 left-5 bg-navy text-white rounded-2xl p-4 shadow-2xl max-w-xs z-10">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center shrink-0">
+            <span class="text-white font-black text-xl leading-none" style="font-family:Arial Black,sans-serif">M</span>
+          </div>
+          <div>
+            <p class="text-white font-bold text-sm leading-tight">McDonald's</p>
+            <p class="text-primary text-xs font-semibold">Islamabad</p>
+          </div>
+        </div>
+        <p class="text-gray-400 text-xs mb-3">Main Boulevard, F-7 Markaz, Islamabad</p>
+        <div class="flex items-center gap-2">
+          <span class="flex items-center gap-1 text-xs text-gray-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            20–30 min away
+          </span>
+          <a href="#" class="ml-auto bg-primary hover:bg-primary-dark text-white text-xs font-bold px-3 py-1.5 rounded-full transition-colors">Get Directions</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 8a — CUSTOMER REVIEWS
+     ================================================================ -->
+<section class="py-10 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Header row -->
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-navy font-black text-xl">Customer Reviews</h2>
+      <div class="flex items-center gap-2">
+        <button id="review-prev" class="w-9 h-9 rounded-full border-2 border-primary text-primary flex items-center justify-center hover:bg-primary hover:text-white transition-all" aria-label="Previous">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button id="review-next" class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary-dark transition-all" aria-label="Next">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reviews grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8" id="reviews-grid">
+
+      <!-- Review 1 -->
+      <div class="review-card bg-light-gray rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-3">
+          <img src="https://i.pravatar.cc/40?img=11" alt="Sarah M." class="w-10 h-10 rounded-full object-cover" />
+          <div class="flex-1 min-w-0">
+            <p class="text-navy font-bold text-sm truncate">Sarah M.</p>
+            <p class="text-gray-400 text-[10px]">2 days ago</p>
+          </div>
+          <div class="flex gap-0.5">
+            <span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-empty text-xs">★</span>
+          </div>
+        </div>
+        <p class="text-gray-600 text-xs leading-relaxed">Food arrived hot and fresh — exactly what you want from a McDonald's delivery. The Big Mac was perfect and the fries were still crispy. Would order again!</p>
+        <div class="mt-3 flex items-center gap-2">
+          <span class="bg-white border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">Big Mac Meal</span>
+          <span class="bg-white border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">Verified</span>
+        </div>
+      </div>
+
+      <!-- Review 2 -->
+      <div class="review-card bg-light-gray rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-3">
+          <img src="https://i.pravatar.cc/40?img=33" alt="James K." class="w-10 h-10 rounded-full object-cover" />
+          <div class="flex-1 min-w-0">
+            <p class="text-navy font-bold text-sm truncate">James K.</p>
+            <p class="text-gray-400 text-[10px]">5 days ago</p>
+          </div>
+          <div class="flex gap-0.5">
+            <span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-empty text-xs">★</span><span class="star-empty text-xs">★</span>
+          </div>
+        </div>
+        <p class="text-gray-600 text-xs leading-relaxed">Delivery was a bit slow — took nearly 40 minutes. But the food quality was good once it arrived. McChicken was great. Packaging was solid.</p>
+        <div class="mt-3 flex items-center gap-2">
+          <span class="bg-white border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">McChicken</span>
+          <span class="bg-white border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">Verified</span>
+        </div>
+      </div>
+
+      <!-- Review 3 -->
+      <div class="review-card bg-light-gray rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center gap-3 mb-3">
+          <img src="https://i.pravatar.cc/40?img=47" alt="Priya R." class="w-10 h-10 rounded-full object-cover" />
+          <div class="flex-1 min-w-0">
+            <p class="text-navy font-bold text-sm truncate">Priya R.</p>
+            <p class="text-gray-400 text-[10px]">1 week ago</p>
+          </div>
+          <div class="flex gap-0.5">
+            <span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span><span class="star-filled text-xs">★</span>
+          </div>
+        </div>
+        <p class="text-gray-600 text-xs leading-relaxed">Honestly so impressed! Everything arrived on time, well packaged, and the McPlant burger was surprisingly amazing. Great experience overall — 10/10.</p>
+        <div class="mt-3 flex items-center gap-2">
+          <span class="bg-white border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">McPlant</span>
+          <span class="bg-white border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">Vegan</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Overall rating summary -->
+    <div class="text-center py-4">
+      <p class="text-navy font-black text-4xl">3.4</p>
+      <div class="flex justify-center gap-1 my-2">
+        <span class="star-filled text-xl">★</span><span class="star-filled text-xl">★</span><span class="star-filled text-xl">★</span><span class="star-empty text-xl">★</span><span class="star-empty text-xl">★</span>
+      </div>
+      <p class="text-gray-400 text-sm">Based on <span class="text-navy font-semibold">248 reviews</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     SECTION 8b — SIMILAR RESTAURANTS
+     ================================================================ -->
+<section class="py-10 bg-light-gray">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-navy font-black text-xl mb-5">Similar Restaurants</h2>
+    <div class="grid grid-cols-3 sm:grid-cols-6 gap-4">
+
+      <!-- McDonald's (current - highlighted) -->
+      <div class="flex flex-col items-center gap-2 opacity-50 cursor-default">
+        <div class="w-full aspect-square rounded-2xl bg-[#E51B24] flex items-center justify-center shadow ring-2 ring-primary ring-offset-2">
+          <span class="text-yellow-300 font-black text-4xl leading-none" style="font-family:Arial Black,sans-serif">M</span>
+        </div>
+        <p class="text-navy text-xs font-semibold text-center">McDonald's Islamabad</p>
+      </div>
+
+      <!-- Papa Johns -->
+      <a href="#" class="flex flex-col items-center gap-2 group cursor-pointer">
+        <div class="w-full aspect-square rounded-2xl bg-white border-2 border-gray-100 flex items-center justify-center shadow group-hover:shadow-xl group-hover:-translate-y-1 transition-all duration-200">
+          <div class="text-center px-2">
+            <p class="text-red-600 font-black text-base leading-tight">PAPA</p>
+            <p class="text-red-600 font-black text-base leading-tight">JOHN'S</p>
+          </div>
+        </div>
+        <p class="text-navy text-xs font-semibold text-center">Papa John's</p>
+      </a>
+
+      <!-- KFC -->
+      <a href="#" class="flex flex-col items-center gap-2 group cursor-pointer">
+        <div class="w-full aspect-square rounded-2xl bg-[#E4002B] flex items-center justify-center shadow group-hover:shadow-xl group-hover:-translate-y-1 transition-all duration-200">
+          <p class="text-white font-black text-2xl">KFC</p>
+        </div>
+        <p class="text-navy text-xs font-semibold text-center">KFC Restaurants</p>
+      </a>
+
+      <!-- Texas Chicken -->
+      <a href="#" class="flex flex-col items-center gap-2 group cursor-pointer">
+        <div class="w-full aspect-square rounded-2xl bg-[#FC8A06] flex items-center justify-center shadow group-hover:shadow-xl group-hover:-translate-y-1 transition-all duration-200">
+          <div class="text-center px-1">
+            <p class="text-white font-black text-xs leading-tight">TEXAS</p>
+            <p class="text-white font-black text-xs leading-tight">CHICKEN</p>
+          </div>
+        </div>
+        <p class="text-navy text-xs font-semibold text-center">Texas Chicken</p>
+      </a>
+
+      <!-- Burger King -->
+      <a href="#" class="flex flex-col items-center gap-2 group cursor-pointer">
+        <div class="w-full aspect-square rounded-2xl bg-[#FF9A00] flex items-center justify-center shadow group-hover:shadow-xl group-hover:-translate-y-1 transition-all duration-200">
+          <div class="text-center px-1">
+            <p class="text-red-700 font-black text-xs leading-tight">BURGER</p>
+            <p class="text-blue-800 font-black text-xs leading-tight">KING</p>
+          </div>
+        </div>
+        <p class="text-navy text-xs font-semibold text-center">Burger King</p>
+      </a>
+
+      <!-- Shaurma -->
+      <a href="#" class="flex flex-col items-center gap-2 group cursor-pointer">
+        <div class="w-full aspect-square rounded-2xl bg-orange-100 flex items-center justify-center shadow group-hover:shadow-xl group-hover:-translate-y-1 transition-all duration-200">
+          <div class="text-center px-1">
+            <span class="text-primary font-black text-2xl">1</span>
+            <p class="text-navy font-black text-[10px] leading-tight">Shaurma</p>
+          </div>
+        </div>
+        <p class="text-navy text-xs font-semibold text-center">Shaurna</p>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ================================================================
+     FOOTER
+     ================================================================ -->
+<footer class="bg-navy text-white pt-14 pb-6">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+
+      <!-- Brand + newsletter -->
+      <div class="lg:col-span-1">
+        <a href="index.html" class="flex items-center gap-0.5 text-white font-black text-2xl tracking-tight mb-4">
+          <span>Order</span><span class="text-primary text-3xl leading-none">.</span><span>uk</span>
+        </a>
+        <p class="text-gray-400 text-sm leading-relaxed mb-5">Get the best restaurants delivered to your door in minutes. Fresh, fast, and affordable.</p>
+        <p class="text-white font-semibold text-sm mb-2">Subscribe for deals</p>
+        <div class="flex items-center bg-white/10 rounded-full overflow-hidden border border-white/20">
+          <input type="email" placeholder="Your email address" class="h-11 bg-transparent text-white text-xs px-4 py-2.5 outline-none flex-1 placeholder-gray-500" />
+          <button class="h-11 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 transition-colors">Go</button>
+        </div>
+        <!-- App badges -->
+        <div class="flex items-center gap-2 mt-4 flex-wrap">
+          <a href="https://apple.com/app-store" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+            <span class="text-[10px] font-semibold">App Store</span>
+          </a>
+          <a href="https://play.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M3.18 23.76c.3.17.64.24.99.2l12.25-12.25-2.83-2.83L3.18 23.76zm16.4-12.37l-2.44-1.41-3.16 3.16 3.16 3.16 2.47-1.43c.7-.4.7-1.08-.03-1.48zM2.16 1.04C2.06 1.27 2 1.53 2 1.84v20.33c0 .31.06.57.17.79l.08.07 11.38-11.38v-.27L2.24.96l-.08.08zm10.47 9.67L3.18.24c-.35-.04-.69.03-.99.2l10.41 10.4-.97-.13z"/></svg>
+            <span class="text-[10px] font-semibold">Google Play</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Get to Know Us -->
+      <div>
+        <h4 class="text-white font-bold text-sm mb-4">Get to Know Us</h4>
+        <ul class="space-y-2.5">
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">About Order.uk</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Careers</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Press &amp; News</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Blog</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Investor Relations</a></li>
+        </ul>
+      </div>
+
+      <!-- Legal Pages -->
+      <div>
+        <h4 class="text-white font-bold text-sm mb-4">Legal Pages</h4>
+        <ul class="space-y-2.5">
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Terms &amp; Conditions</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Privacy Policy</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Cookie Policy</a></li>
+            <li><a href="legal.html#accessibility" class="text-gray-400 text-sm hover:text-primary transition-colors">Accessibility</a></li>
+            <li><a href="legal.html#modern-slavery" class="text-gray-400 text-sm hover:text-primary transition-colors">Modern Slavery Act</a></li>
+        </ul>
+      </div>
+
+      <!-- Important Links + socials -->
+      <div>
+        <h4 class="text-white font-bold text-sm mb-4">Important Links</h4>
+        <ul class="space-y-2.5">
+            <li><a href="index.html#faq" class="text-gray-400 text-sm hover:text-primary transition-colors">Help Centre</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Partner with us</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Ride with us</a></li>
+          <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Gift Cards</a></li>
+            <li><a href="index.html#deals" class="text-gray-400 text-sm hover:text-primary transition-colors">Promo Codes</a></li>
+        </ul>
+        <div class="flex items-center gap-3 mt-5">
+          <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+          </a>
+          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </a>
+          <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
+          </a>
+          <a href="https://snapchat.com" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.518.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="text-gray-500 text-xs">© 2024 Order.uk. All rights reserved.</p>
+      <div class="flex items-center gap-4">
+        <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Privacy Policy</a>
+        <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Terms of Service</a>
+        <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Cookies</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ================================================================
+     FLOATING CART DRAWER (mini)
+     ================================================================ -->
+<div id="cart-drawer" class="fixed bottom-6 right-6 z-50 hidden">
+  <div class="bg-navy text-white rounded-2xl shadow-2xl p-4 w-72 max-h-96 overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-sm">Your Order</h3>
+      <button id="close-cart" aria-label="Close cart" class="text-gray-400 hover:text-white transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <ul id="cart-items" class="space-y-2 mb-4 text-xs text-gray-300"></ul>
+    <div class="border-t border-white/10 pt-3 flex items-center justify-between">
+      <span class="text-sm font-bold">Total:</span>
+      <span id="cart-drawer-total" class="text-primary font-black text-base">Rs. 0</span>
+    </div>
+    <button id="cart-checkout" class="mt-3 w-full bg-primary hover:bg-primary-dark text-white font-bold text-sm py-2.5 rounded-full transition-colors">
+      Checkout →
+    </button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ---- Mobile nav toggle ---- */
+const mobBtn  = document.getElementById('mob-btn');
+const mobMenu = document.getElementById('mob-menu');
+if (mobBtn && mobMenu) {
+  mobBtn.addEventListener('click', () => mobMenu.classList.toggle('hidden'));
+  document.addEventListener('click', e => {
+    if (!mobBtn.contains(e.target) && !mobMenu.contains(e.target)) mobMenu.classList.add('hidden');
+  });
+}
+
+/* ---- Nav buttons that navigate (Login / Register) ---- */
+document.addEventListener('click', e => {
+  const trigger = e.target.closest('[data-link]');
+  if (trigger) {
+    e.preventDefault();
+    window.location.href = trigger.dataset.link;
+  }
+});
+
+/* ---- Menu filter tabs & scroll-spy ---- */
+const menuTabs = document.querySelectorAll('.menu-tab');
+menuTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    const id = tab.dataset.section;
+    const target = document.getElementById(id);
+    if (target) {
+      // offset for sticky filter bar (~12px nav + 48px filter bar)
+      const y = target.getBoundingClientRect().top + window.scrollY - 108;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+    setActiveTab(tab);
+  });
+});
+
+function setActiveTab(activeTab) {
+  menuTabs.forEach(t => {
+    t.classList.remove('active-menu-tab', 'bg-navy', 'text-white');
+    t.classList.add('bg-white/20', 'text-white');
+  });
+  activeTab.classList.add('active-menu-tab', 'bg-navy', 'text-white');
+  activeTab.classList.remove('bg-white/20');
+}
+
+// Scroll-spy: update active tab based on visible section
+const menuSections = document.querySelectorAll('.menu-section');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      const tab = document.querySelector(`.menu-tab[data-section="${id}"]`);
+      if (tab) setActiveTab(tab);
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+menuSections.forEach(s => observer.observe(s));
+
+/* ---- Menu search filter ---- */
+const menuSearchInput = document.getElementById('menu-search');
+if (menuSearchInput) {
+  menuSearchInput.addEventListener('input', () => {
+    const q = menuSearchInput.value.toLowerCase().trim();
+    document.querySelectorAll('.food-card').forEach(card => {
+      const name = (card.dataset.name || '').toLowerCase();
+      const desc = card.querySelector('p:nth-child(2)')?.textContent.toLowerCase() || '';
+      card.closest('.food-card').style.display = (!q || name.includes(q) || desc.includes(q)) ? '' : 'none';
+    });
+  });
+}
+
+/* ---- Cart logic ---- */
+let cart = [];
+
+/* Whole rupees with thousands separators: 26500 -> "Rs. 26,500". */
+function fmt(n) {
+  return 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-US');
+}
+
+const cartCountEl       = document.getElementById('header-cart-count');
+const cartTotalEl       = document.getElementById('header-cart-total');
+const cartItemsEl       = document.getElementById('cart-items');
+const cartDrawerTotalEl = document.getElementById('cart-drawer-total');
+const cartDrawer        = document.getElementById('cart-drawer');
+
+function renderCart() {
+  const count = cart.reduce((s, i) => s + i.qty, 0);
+  const total = cart.reduce((s, i) => s + i.qty * i.price, 0);
+
+  cartCountEl.textContent       = `${count} item${count !== 1 ? 's' : ''}`;
+  cartTotalEl.textContent       = fmt(total);
+  cartDrawerTotalEl.textContent = fmt(total);
+
+  cartItemsEl.innerHTML = cart.map(i => `
+    <li class="flex items-center justify-between gap-2">
+      <span class="flex-1 truncate">${i.name}</span>
+      <span class="text-gray-400">×${i.qty}</span>
+      <span class="text-primary font-semibold">${fmt(i.qty * i.price)}</span>
+    </li>
+  `).join('');
+
+  if (count > 0) cartDrawer.classList.remove('hidden');
+  else cartDrawer.classList.add('hidden');
+}
+
+document.querySelectorAll('.add-btn').forEach(btn => {
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const card  = btn.closest('.food-card');
+    const name  = card.dataset.name  || 'Item';
+    const price = parseFloat(card.dataset.price) || 0;
+
+    const existing = cart.find(i => i.name === name);
+    if (existing) { existing.qty++; }
+    else          { cart.push({ name, price, qty: 1 }); }
+
+    // Button feedback
+    btn.textContent = '✓';
+    btn.style.background = '#22c55e';
+    setTimeout(() => { btn.textContent = '+'; btn.style.background = ''; }, 700);
+
+    renderCart();
+  });
+});
+
+/* Cart badge click -> show/hide drawer */
+document.getElementById('cart-badge')?.addEventListener('click', () => {
+  cartDrawer.classList.toggle('hidden');
+});
+document.getElementById('close-cart')?.addEventListener('click', () => {
+  cartDrawer.classList.add('hidden');
+});
+
+/* Cart drawer "Checkout" -> continue ordering on the order page */
+document.getElementById('cart-checkout')?.addEventListener('click', () => {
+  window.location.href = 'order.html';
+});
+
+/* ---- Review carousel (simple 3-at-a-time rotate) ---- */
+const allReviews = [
+  { name:'Sarah M.',   img:'https://i.pravatar.cc/40?img=11', age:'2 days ago',   stars:4, text:'Food arrived hot and fresh — exactly what you want from a McDonald\'s delivery. The Big Mac was perfect and the fries were still crispy. Would order again!', tags:['Big Mac Meal','Verified'] },
+  { name:'James K.',   img:'https://i.pravatar.cc/40?img=33', age:'5 days ago',   stars:3, text:'Delivery was a bit slow — took nearly 40 minutes. But the food quality was good once it arrived. McChicken was great. Packaging was solid.',              tags:['McChicken','Verified'] },
+  { name:'Priya R.',   img:'https://i.pravatar.cc/40?img=47', age:'1 week ago',   stars:5, text:'Honestly so impressed! Everything arrived on time, well packaged, and the McPlant burger was surprisingly amazing. Great experience overall — 10/10.',   tags:['McPlant','Vegan'] },
+  { name:'Tom W.',     img:'https://i.pravatar.cc/40?img=52', age:'2 weeks ago',  stars:4, text:'Quick delivery, hot food, and the app experience was seamless. Quarter Pounder was spot on. Only minor gripe: one dip was missing.',                       tags:['Quarter Pounder','Verified'] },
+  { name:'Aisha B.',   img:'https://i.pravatar.cc/40?img=25', age:'3 weeks ago',  stars:5, text:'Always reliable! My go-to for late night orders. Driver was super friendly and the food was piping hot. Strawberry shake was delicious.',                  tags:['Milkshake','Verified'] },
+  { name:'Daniel C.',  img:'https://i.pravatar.cc/40?img=60', age:'1 month ago',  stars:2, text:'Two items were missing from my order. Had to contact support — they were helpful but it was disappointing. Hope it was a one-off.',                        tags:['Missing Items'] },
+];
+
+function renderStars(n) {
+  return Array.from({length:5}, (_,i) =>
+    `<span class="${i < n ? 'star-filled' : 'star-empty'} text-xs">★</span>`
+  ).join('');
+}
+
+function renderTags(tags) {
+  return tags.map(t =>
+    `<span class="bg-white border border-gray-200 text-gray-500 text-[10px] font-medium px-2 py-0.5 rounded-full">${t}</span>`
+  ).join('');
+}
+
+let reviewPage = 0;
+const perPage  = 3;
+const grid     = document.getElementById('reviews-grid');
+
+function showReviews() {
+  const start = reviewPage * perPage;
+  const slice = allReviews.slice(start, start + perPage);
+  grid.innerHTML = slice.map(r => `
+    <div class="review-card bg-light-gray rounded-2xl p-5 shadow-sm">
+      <div class="flex items-center gap-3 mb-3">
+        <img src="${r.img}" alt="${r.name}" class="w-10 h-10 rounded-full object-cover" />
+        <div class="flex-1 min-w-0">
+          <p class="text-navy font-bold text-sm truncate">${r.name}</p>
+          <p class="text-gray-400 text-[10px]">${r.age}</p>
+        </div>
+        <div class="flex gap-0.5">${renderStars(r.stars)}</div>
+      </div>
+      <p class="text-gray-600 text-xs leading-relaxed">${r.text}</p>
+      <div class="mt-3 flex items-center gap-2 flex-wrap">${renderTags(r.tags)}</div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('review-prev').addEventListener('click', () => {
+  reviewPage = Math.max(0, reviewPage - 1);
+  showReviews();
+});
+document.getElementById('review-next').addEventListener('click', () => {
+  const maxPage = Math.floor((allReviews.length - 1) / perPage);
+  reviewPage = Math.min(maxPage, reviewPage + 1);
+  showReviews();
+});
+
+/* ---- Scroll reveal ---- */
+const revealEls = document.querySelectorAll('section, .food-card, .review-card, .promo-deal-card');
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity  = '1';
+        e.target.style.transform = 'translateY(0)';
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.06 });
+  revealEls.forEach((el, i) => {
+    el.style.opacity   = '0';
+    el.style.transform = 'translateY(18px)';
+    el.style.transition = `opacity .5s ease ${(i % 8) * .06}s, transform .5s ease ${(i % 8) * .06}s`;
+    io.observe(el);
+  });
+}
+</script>
+  <script src="auth.js"></script>
+<script src="catalog.js"></script>
+<script src="api.js"></script>
+<script src="sync.js"></script>
+<script src="settings.js"></script>
+
+  <!-- ============================================================
+       PRODUCT CARD DEEP LINKING —” appended last so it composes with
+       every existing listener. Clicks landing on a button, anchor or
+       form control are ignored, so in-card actions (add to cart, size
+       pills, the pizza modal) keep working untouched.
+       ============================================================ -->
+  <script>
+    (function () {
+      'use strict';
+
+      var LINK = 'product-detail.html';
+      /* a card may override the target with data-product-href */
+      var INTERACTIVE = 'a, button, input, select, textarea, label, [data-no-product-link]';
+
+      function go(href) { window.location.href = href || LINK; }
+
+      document.addEventListener('click', function (e) {
+        if (!e.target || !e.target.closest) return;
+        /* a real control inside the card owns this click */
+        if (e.target.closest(INTERACTIVE)) return;
+
+        var card = e.target.closest('[data-product-link]');
+        if (!card) return;
+
+        e.preventDefault();
+        go(card.getAttribute('data-product-href'));
+      });
+
+      /* Only cards without nested controls are keyboard reachable —”
+         role="link" wrapping a button is invalid, and the inner
+         controls of the others are already focusable. */
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (!e.target || !e.target.closest) return;
+
+        var card = e.target.closest('[data-product-link][role="link"]');
+        if (!card) return;
+
+        e.preventDefault();
+        go(card.getAttribute('data-product-href'));
+      });
+    }());
+  </script>
+</body>
+</html>

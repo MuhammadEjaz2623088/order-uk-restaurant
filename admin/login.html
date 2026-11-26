@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Sign in | Order.uk Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    /* Set before api.js so the base URL is known on the very first request.
+       `?api=` lets a reviewer point this at a deployed API without editing
+       files, and `?next=` is validated before it is used as a redirect. */
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var api = q.get('api');
+      if (api && /^https?:\/\//i.test(api)) window.ORDERUK_API_BASE = api.replace(/\/+$/, '');
+    })();
+  </script>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .field { width: 100%; border-radius: .75rem; border: 1px solid #E5E7EB; padding: .75rem 1rem; font-size: .875rem; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .field:focus { border-color: #FC8A06; box-shadow: 0 0 0 3px rgba(252,138,6,.18); }
+    .field[aria-invalid="true"] { border-color: #DC2626; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+
+<body class="min-h-screen bg-[#F4F5F7] flex items-center justify-center p-4">
+  <div id="fx" aria-hidden="true" class="fixed inset-0 overflow-hidden pointer-events-none">
+    <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-[#FC8A06]/10 blur-3xl"></div>
+    <div class="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-[#03081D]/5 blur-3xl"></div>
+  </div>
+
+  <main class="relative w-full max-w-md">
+    <div class="text-center mb-8">
+      <a href="../index.html" class="inline-flex items-center gap-2.5 mb-6">
+        <span class="w-11 h-11 rounded-xl bg-[#FC8A06] grid place-items-center shadow-lg shadow-[#FC8A06]/25">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13C6.5 8 4 9.79 4 12c0 1.42.84 2.63 2 3.22m6-7.22c5.5 0 8 1.79 8 4 0 1.42-.84 2.63-2 3.22m-6-7.22V15"/></svg>
+        </span>
+        <span class="text-xl font-black text-[#03081D] tracking-tight">Order<span class="text-[#FC8A06]">.uk</span></span>
+      </a>
+      <h1 class="text-2xl font-black text-[#03081D] tracking-tight">Staff sign in</h1>
+      <p class="text-sm text-gray-500 mt-1.5">This area is for staff only.</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-xl shadow-[#03081D]/5 border border-gray-100 p-7">
+      <div id="notice" role="alert" aria-live="assertive" hidden
+           class="mb-5 rounded-xl px-4 py-3 text-sm font-medium"></div>
+
+      <form id="form" novalidate autocomplete="on">
+        <div class="mb-4">
+          <label for="identifier" class="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Email or phone</label>
+          <input id="identifier" name="identifier" type="text" required autocomplete="username"
+                 class="field" placeholder="admin@orderuk.com" />
+          <p class="sr-only" id="id-error" role="alert"></p>
+        </div>
+
+        <div class="mb-4">
+          <label for="password" class="block text-xs font-bold text-gray-700 mb-1.5 uppercase tracking-wide">Password</label>
+          <div class="relative">
+            <input id="password" name="password" type="password" required autocomplete="current-password"
+                   class="field pr-11" placeholder="••••••••" />
+            <button type="button" id="toggle" aria-label="Show password" aria-pressed="false"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 grid place-items-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 eye-on" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.03 8.14A16.94 16.94 0 0012 20c3.87 0 7.31-1.44 9.97-3.53M6.61 6.61A11.9 11.9 0 002.03 8.14M6.61 6.61A16.94 16.94 0 0112 4c1.2 0 2.36.14 3.43.4M9.88 9.88a3 3 0 104.24 4.24"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4.5 h-4.5 eye-off hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.9 4.24A9.12 9.12 0 0112 4c4.97 0 8.41 3.53 9.97 7.52a13.4 13.4 0 01-2.11 4.01M6.61 6.61A13.4 13.4 0 002.03 8.14C2.99 11.06 6 12 12 12c.96 0 1.87-.08 2.72-.24M2 2l20 20M6.61 6.61A13.5 13.5 0 0012 20c.6 0 1.2-.05 1.77-.14"/></svg>
+            </button>
+          </div>
+          <p class="sr-only" id="pw-error" role="alert"></p>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-sm text-gray-600 mb-5 cursor-pointer select-none">
+          <input type="checkbox" id="remember" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" />
+          Keep me signed in on this device
+        </label>
+
+        <button type="submit" id="submit"
+                class="w-full bg-[#03081D] hover:bg-[#FC8A06] text-white font-bold text-sm py-3.5 rounded-xl transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+          Sign in
+        </button>
+      </form>
+
+      <p class="text-center text-xs text-gray-400 mt-6 pt-5 border-t border-gray-100">
+        Not staff? <a href="../index.html" class="text-[#FC8A06] font-semibold hover:underline">Go to the storefront</a>
+      </p>
+    </div>
+
+    <p id="status" class="text-center text-xs text-gray-400 mt-5" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="../api.js"></script>
+  <script src="../sync.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var A = window.OrderUKApi;
+    var D = window.OrderUKData;
+    var form = document.getElementById('form');
+    var submit = document.getElementById('submit');
+    var notice = document.getElementById('notice');
+    var status = document.getElementById('status');
+    var identifier = document.getElementById('identifier');
+    var password = document.getElementById('password');
+    var remember = document.getElementById('remember');
+
+    function say(message, tone) {
+      if (!message) { notice.hidden = true; return; }
+      notice.hidden = false;
+      notice.textContent = message;
+      notice.className = 'mb-5 rounded-xl px-4 py-3 text-sm font-medium ' + (
+        tone === 'good' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : tone === 'busy' ? 'bg-amber-50 text-amber-700 border border-amber-200'
+        : 'bg-red-50 text-red-700 border border-red-200'
+      );
+    }
+
+    function fieldError(input, errorId, message) {
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+      var el = document.getElementById(errorId);
+      el.textContent = message || '';
+    }
+
+    /* Where to go after signing in. Only a same-directory relative path is
+       honoured: an attacker-supplied ?next=https://evil.test would otherwise
+       turn this page into an open redirect that starts from a trusted origin. */
+    function safeNext() {
+      var next = new URLSearchParams(location.search).get('next') || 'index.html';
+      if (/^[a-z0-9._-]+$/i.test(next) && next.toLowerCase().endsWith('.html')) return next;
+      return 'index.html';
+    }
+
+    function go() { location.replace(safeNext()); }
+
+    /* Show password */
+    var toggle = document.getElementById('toggle');
+    toggle.addEventListener('click', function () {
+      var showing = password.type === 'text';
+      password.type = showing ? 'password' : 'text';
+      toggle.setAttribute('aria-pressed', String(!showing));
+      toggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      toggle.querySelector('.eye-on').classList.toggle('hidden', !showing);
+      toggle.querySelector('.eye-off').classList.toggle('hidden', showing);
+    });
+
+    /* Already signed in as an admin? Skip the form. */
+    if (A && D) {
+      A.probe().then(function (up) {
+        status.textContent = up ? 'Checking your session…' : 'Cannot reach the API.';
+        if (!up) { say('The API is not responding. Check your connection and try again.', 'bad'); return; }
+        D.currentUser({ force: true }).then(function (user) {
+          if (user && D.isAdmin(user)) { go(); return; }
+          status.textContent = '';
+          identifier.focus();
+        });
+      });
+    } else {
+      say('The API client failed to load, so signing in is not possible.', 'bad');
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      say('');
+
+      var id = identifier.value.trim();
+      var pw = password.value;
+      var ok = true;
+      if (!id) { fieldError(identifier, 'id-error', 'Enter your email or phone number.'); ok = false; }
+      else fieldError(identifier, 'id-error', '');
+      if (!pw) { fieldError(password, 'pw-error', 'Enter your password.'); ok = false; }
+      else fieldError(password, 'pw-error', '');
+      if (!ok) return;
+
+      if (!A || !D) { say('The API client failed to load.', 'bad'); return; }
+
+      submit.disabled = true;
+      submit.textContent = 'Signing in…';
+      say('Checking your credentials…', 'busy');
+
+      /* The same endpoint the storefront uses: a promo-style shortcut would mean
+         two login paths to keep in step, and two places to get auth wrong. */
+      A.login(id, pw, { rememberMe: remember.checked })
+        .then(function (res) {
+          var user = res && res.user;
+          if (!user) throw new Error('Sign-in did not return an account');
+
+          /* A valid customer account is not an admin. The token is dropped
+             immediately so the session cannot linger in LocalStorage for a
+             page that has no business holding it. */
+          if (!D.isAdmin(user)) {
+            A.clearToken();
+            say('That account does not have admin access. Ask an administrator to promote it.', 'bad');
+            submit.disabled = false;
+            submit.textContent = 'Sign in';
+            password.value = '';
+            password.focus();
+            return;
+          }
+
+          say('Welcome back, ' + (user.name || 'admin') + '.', 'good');
+          submit.textContent = 'Opening the dashboard…';
+          go();
+        })
+        .catch(function (err) {
+          /* The server answers the same 401 for an unknown email and a wrong
+             password, so this message cannot be used to discover which
+             accounts exist. */
+          var message = (err && err.message) || 'Sign-in failed';
+          if (err && err.isNetwork) message = 'Could not reach the server. Check your connection.';
+          else if (err && err.status === 429) message = 'Too many attempts. Wait a few minutes and try again.';
+          else if (err && err.status) message = 'Incorrect email or password';
+          say(message, 'bad');
+
+          submit.disabled = false;
+          submit.textContent = 'Sign in';
+          password.value = '';
+          password.focus();
+        });
+    });
+
+    identifier.addEventListener('input', function () { fieldError(identifier, 'id-error', ''); });
+    password.addEventListener('input', function () { fieldError(password, 'pw-error', ''); });
+  })();
+  </script>
+</body>
+</html>

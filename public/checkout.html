@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth overflow-x-hidden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="orderuk-api" content="http://localhost:5000/api" />
+  <title>Secure Checkout | Order.uk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FC8A06',
+            'primary-dark': '#e07a00',
+            navy: '#03081D',
+            'light-gray': '#F8F9FA',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="font-sans bg-white text-navy antialiased">
+  <!-- Availability banners. Populated by settings.js from the admin dashboard;
+       hidden by default so a normal storefront shows nothing. -->
+  <div id="orderuk-banner-maintenance" hidden class="sticky top-0 z-50 bg-amber-400 text-[#03081D] text-sm font-bold text-center py-2.5 px-4"></div>
+  <div id="orderuk-banner-paused" hidden class="sticky top-0 z-50 bg-[#FC8A06] text-white text-sm font-bold text-center py-2.5 px-4"></div>
+
+  <header>
+
+  <!-- ===================== TOP PROMO BAR ===================== -->
+  <div class="promo-bar bg-primary text-white text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <!-- Left promo text -->
+      <div class="hidden lg:flex items-center gap-2 font-semibold whitespace-nowrap justify-self-start min-w-0">
+        <span class="bg-white text-primary text-[10px] font-bold px-2 py-0.5 rounded">HOT DEAL</span>
+        <span class="truncate">Get up to <strong>-40%</strong> off your first order! Use code <strong>ORDER40</strong></span>
+      </div>
+      <!-- Center: delivery location -->
+      <div class="hidden sm:flex max-w-[150px] xs:max-w-[190px] sm:max-w-none truncate items-center gap-1.5 bg-white/20 rounded-full px-3 py-1 text-white text-xs justify-self-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Delivering to: <strong>Islamabad F7 Markaz</strong></span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <!-- Right: cart widget -->
+      <div class="flex items-center gap-2 justify-self-end">
+        <div id="cart-btn" class="cart-trigger flex items-center gap-1.5 bg-green-600 rounded-full px-3 py-1 text-white text-xs font-semibold cursor-pointer hover:bg-green-700 transition-colors" data-cart-count="0" aria-label="Open basket, 0 items, Rs. 0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 4 2 0 014 0z"/></svg>
+          <span class="ouc-count" id="header-cart-count">0 items</span>
+          <span class="ouc-total font-bold" id="header-cart-total">Rs. 0</span>
+        </div>
+        <div id="auth-topbar-actions" class="hidden sm:flex items-center gap-2 text-white text-xs">
+            <a href="index.html" data-auth-trigger="login" class="hover:underline">Sign in</a>
+            <span data-auth-sep>|</span>
+            <a href="index.html" data-auth-trigger="register" class="hover:underline">Register</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="bg-navy sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
+      <!-- Logo -->
+      <a href="index.html" class="flex items-center gap-1 text-white font-black text-xl tracking-tight">
+        <span>Order</span><span class="text-primary text-2xl leading-none">.</span><span>uk</span>
+      </a>
+      <!-- Nav links -->
+      <div class="hidden md:flex items-center gap-1">
+        <a href="index.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Home</a>
+        <a href="index.html#deals" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Featured Deals</a>
+        <a href="order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Grand Menu</a>
+        <a href="restaurant.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Restaurants</a>
+        <a href="track-order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Track Order</a>
+      </div>
+      <!-- CTA -->
+      <div id="auth-nav-actions" class="flex items-center gap-2">
+        <button class="hidden sm:block text-gray-300 text-sm font-medium hover:text-white transition-colors" data-auth-trigger="login">Login</button>
+        <button class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-1.5 rounded-full transition-colors" data-auth-trigger="register">
+          + Register
+        </button>
+        <!-- Mobile hamburger -->
+        <button id="mobile-menu-btn" aria-label="Open menu" class="md:hidden text-white ml-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-navy border-t border-white/10 px-4 pb-4">
+        <a href="index.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Home</a>
+      <a href="index.html#deals" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Featured Deals</a>
+      <a href="order.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Grand Menu</a>
+      <a href="restaurant.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Restaurants</a>
+      <a href="track-order.html" class="block text-sm font-medium py-2 text-gray-300">Track Order</a>
+    </div>
+  </nav>
+  </header>
+
+  <main class="bg-[#FBFBFB]">
+
+  <!-- ===================== BREADCRUMB ===================== -->
+  <div class="border-b border-gray-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-gray-500 font-medium">
+        <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"/></svg>
+        <a href="order.html" class="hover:text-primary transition-colors">Basket</a>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"/></svg>
+        <span class="text-navy font-semibold" aria-current="page">Checkout</span>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ===================== CHECKOUT ===================== -->
+  <section class="py-10 md:py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <div class="mb-8">
+        <h1 class="text-navy font-black text-3xl md:text-4xl tracking-tight leading-tight">Secure Checkout</h1>
+        <p class="text-gray-500 text-sm mt-2 max-w-xl leading-relaxed">
+          Almost there. Enter your contact details, delivery address and payment method to place your order.
+        </p>
+      </div>
+
+      <!-- Free delivery progress -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mb-6">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-navy font-bold text-sm">Minimum Delivery is Rs. 1,200</p>
+          <p class="text-primary font-black text-sm">Rs. 3,550 order value</p>
+        </div>
+        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div class="h-full w-full bg-primary rounded-full"></div>
+        </div>
+        <p class="text-emerald-600 text-xs font-semibold mt-2">You've unlocked free delivery — no minimum spend applied.</p>
+      </div>
+
+      <!-- 2 column layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+        <!-- ── LEFT: DELIVERY & PAYMENT FORM ── -->
+        <div class="lg:col-span-2 space-y-6">
+          <form id="checkout-form" novalidate>
+
+            <!-- 1. Contact information -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+              <div class="flex items-center gap-3 mb-5">
+                <span class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center shrink-0 shadow">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </span>
+                <div>
+                  <h2 class="text-navy font-extrabold text-lg leading-tight">Contact Information</h2>
+                  <p class="text-gray-500 text-xs">We'll use these to send your order updates</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                  <label for="full-name" class="block text-xs font-bold text-navy mb-1.5">Full Name</label>
+                  <input id="full-name" name="fullName" type="text" autocomplete="name" placeholder="e.g. Ahmed Khan"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter your full name.</p>
+                </div>
+
+                <div>
+                  <label for="email" class="block text-xs font-bold text-navy mb-1.5">Email Address</label>
+                  <input id="email" name="email" type="email" autocomplete="email" placeholder="you@email.com"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter a valid email address.</p>
+                </div>
+
+                <div>
+                  <label for="phone" class="block text-xs font-bold text-navy mb-1.5">Phone Number</label>
+                  <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="07 1234 5678"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter a valid phone number.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Delivery address -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mt-6">
+              <div class="flex items-center gap-3 mb-5">
+                <span class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center shrink-0 shadow">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+                <div>
+                  <h2 class="text-navy font-extrabold text-lg leading-tight">Delivery Address</h2>
+                  <p class="text-gray-500 text-xs">Delivering to Islamabad F7 Markaz</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                  <label for="street" class="block text-xs font-bold text-navy mb-1.5">Street Address</label>
+                  <input id="street" name="street" type="text" autocomplete="street-address" placeholder="Flat 4, 21 Brick Lane"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter your street address.</p>
+                </div>
+
+                <div>
+        <label for="postcode" class="block text-xs font-bold text-navy mb-1.5">Sector</label>
+        <input id="postcode" name="postcode" type="text" autocomplete="address-level2" maxlength="14" placeholder="F-7 Markaz"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400 uppercase" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter a valid sector, e.g. F-7 Markaz.</p>
+                </div>
+
+                <div>
+                  <label for="city" class="block text-xs font-bold text-navy mb-1.5">City</label>
+                  <input id="city" name="city" type="text" autocomplete="address-level2" placeholder="Islamabad"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter your city.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Payment method -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mt-6">
+              <div class="flex items-center gap-3 mb-5">
+                <span class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center shrink-0 shadow">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                </span>
+                <div>
+                  <h2 class="text-navy font-extrabold text-lg leading-tight">Payment Method</h2>
+                  <p class="text-gray-500 text-xs">All payments are processed securely</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Card -->
+                <label class="payment-option cursor-pointer select-none flex items-start gap-3 border border-primary bg-primary/5 rounded-2xl p-4 transition-colors" data-value="card">
+                  <input type="radio" name="payment" value="card" class="mt-0.5 accent-[#FC8A06]" checked />
+                  <span class="flex-1">
+                    <span class="block text-navy font-bold text-sm">Card Payment</span>
+                    <span class="block text-gray-500 text-xs mt-0.5">Visa, Mastercard, Amex</span>
+                  </span>
+                </label>
+
+                <!-- Cash on delivery -->
+                <label class="payment-option cursor-pointer select-none flex items-start gap-3 border border-gray-200 rounded-2xl p-4 transition-colors" data-value="cash">
+                  <input type="radio" name="payment" value="cash" class="mt-0.5 accent-[#FC8A06]" />
+                  <span class="flex-1">
+                    <span class="block text-navy font-bold text-sm">Cash on Delivery</span>
+                    <span class="block text-gray-500 text-xs mt-0.5">Pay the rider at your door</span>
+                  </span>
+                </label>
+              </div>
+
+              <!-- Card fields (shown for card payments only) -->
+              <div id="card-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                <div class="sm:col-span-2">
+                  <label for="card-number" class="block text-xs font-bold text-navy mb-1.5">Card Number</label>
+                  <input id="card-number" name="cardNumber" type="text" inputmode="numeric" maxlength="19" autocomplete="cc-number" placeholder="1234 5678 9012 3456"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400 tabular-nums" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter a valid card number.</p>
+                </div>
+
+                <div>
+                  <label for="card-expiry" class="block text-xs font-bold text-navy mb-1.5">Expiry Date</label>
+                  <input id="card-expiry" name="cardExpiry" type="text" autocomplete="cc-exp" maxlength="5" placeholder="MM/YY"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter a valid expiry date.</p>
+                </div>
+
+                <div>
+                  <label for="card-cvc" class="block text-xs font-bold text-navy mb-1.5">Security Code (CVC)</label>
+                  <input id="card-cvc" name="cardCvc" type="text" inputmode="numeric" maxlength="4" autocomplete="cc-csc" placeholder="123"
+                         class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-navy bg-white outline-none focus:border-primary transition-colors placeholder-gray-400" />
+                  <p class="field-error text-red-500 text-[11px] font-semibold mt-1 hidden">Please enter your security code.</p>
+                </div>
+              </div>
+            </div>
+
+            <p id="form-error" class="hidden mt-4 text-red-500 text-xs font-semibold">
+              Please complete the highlighted fields to continue.
+            </p>
+          </form>
+        </div>
+
+        <!-- ── RIGHT: ORDER SUMMARY ── -->
+        <aside class="lg:col-span-1 lg:sticky lg:top-20">
+          <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+            <h2 class="text-navy font-extrabold text-lg mb-1">Order Summary</h2>
+          <p id="sum-meta" class="text-gray-500 text-xs mb-5">2 items &middot; Tandoori Pizza Islamabad</p>
+
+            <!-- Item list preview -->
+                        <ul id="sum-items" class="space-y-4 mb-5 pb-5 border-b border-gray-100">
+              <li class="flex items-start gap-3" data-sum-row data-name="Chicken Pizza (Cheese, Onions, Tuna)" data-sub="Medium &middot; Extra toppings" data-price="3050" data-qty="1">
+                <span class="w-12 h-12 rounded-2xl bg-navy flex items-center justify-center shrink-0">
+                  <span class="text-primary font-black text-lg leading-none" data-sum-qty>1</span>
+                </span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-navy font-bold text-sm truncate">Chicken Pizza (Cheese, Onions, Tuna)</span>
+                  <span class="block text-gray-500 text-xs">Medium &middot; Extra toppings</span>
+                </span>
+                <span class="text-navy font-bold text-sm tabular-nums">Rs. 3,050</span>
+              </li>
+              <li class="flex items-start gap-3" data-sum-row data-name="Coca-Cola 330ml" data-sub="Cold drink" data-price="550" data-qty="1">
+                <span class="w-12 h-12 rounded-2xl bg-navy flex items-center justify-center shrink-0">
+                  <span class="text-primary font-black text-lg leading-none" data-sum-qty>1</span>
+                </span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-navy font-bold text-sm truncate">Coca-Cola 330ml</span>
+                  <span class="block text-gray-500 text-xs">Cold drink</span>
+                </span>
+                <span class="text-navy font-bold text-sm tabular-nums">Rs. 550</span>
+              </li>
+            </ul>
+
+            <!-- Totals -->
+            <div class="space-y-2.5 text-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-gray-500">Subtotal</span>
+                <span id="sum-subtotal" class="text-navy font-semibold tabular-nums">Rs. 3,600</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-gray-500">Delivery Fee</span>
+                <span id="sum-delivery" class="text-navy font-semibold tabular-nums">Rs. 150</span>
+              </div>
+              <div class="flex items-center justify-between" id="sum-discount-row" style="display:none">
+                <span class="text-gray-500">Discounts <span id="sum-promo-code" class="text-[10px] font-bold"></span></span>
+                <span id="sum-discount" class="text-emerald-600 font-semibold tabular-nums">-Rs. 0</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-gray-500">Tax (20%)</span>
+                <span id="sum-tax" class="text-navy font-semibold tabular-nums">Rs. 720</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+              <span class="text-navy font-bold text-sm">Total Price</span>
+              <span id="sum-total" class="text-primary font-black text-2xl tabular-nums">Rs. 4,470</span>
+            </div>
+
+            <!-- Large orange CTA -->
+            <button type="submit" form="checkout-form" id="sum-pay"
+                    class="w-full mt-6 bg-primary hover:bg-primary-dark text-white font-black text-base py-4 rounded-2xl shadow-lg transition-colors flex items-center justify-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Confirm &amp; Pay
+            </button>
+
+            <a href="order.html"
+               class="w-full mt-3 text-center text-navy text-sm font-bold underline underline-offset-2 hover:text-primary transition-colors">
+              Back to basket
+            </a>
+
+            <div class="flex items-center justify-center gap-2 mt-5 pt-5 border-t border-gray-100">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              <span class="text-gray-400 text-[11px]">Your details are encrypted and secure</span>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+
+      <!-- Success banner (revealed after a valid submit) -->
+      <div id="checkout-success"
+           class="hidden mt-6 bg-emerald-50 border border-emerald-200 rounded-3xl p-6 flex items-start gap-3">
+        <span class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+        </span>
+        <div>
+          <p class="text-emerald-800 font-bold text-sm">Order confirmed</p>
+          <p class="text-emerald-700 text-xs mt-1" id="success-copy">
+            Thanks! We've sent your confirmation and live tracking link to your email address.
+          </p>
+          <p class="hidden text-amber-700 text-xs mt-1 font-medium" id="promo-note" role="status"></p>
+          <div id="success-order" class="hidden mt-3 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-emerald-800">Order number</span>
+            <a id="success-track" href="track-order.html"
+               class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-black tabular-nums hover:bg-emerald-700 transition-colors"></a>
+          </div>
+          <a id="success-orders-link" href="track-order.html"
+             class="hidden mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:underline">
+            View all your orders
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7h8m0 0v8m0-8L11 17l-4-1v-5l6-5zM3 21h6"/></svg>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="bg-navy text-white pt-16 pb-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+        <!-- Brand col -->
+        <div class="lg:col-span-1">
+          <a href="index.html" class="flex items-center gap-1 text-white font-black text-2xl tracking-tight mb-4">
+            <span>Order</span><span class="text-primary text-3xl leading-none">.</span><span>uk</span>
+          </a>
+          <p class="text-gray-400 text-sm leading-relaxed mb-5">
+            Get the best restaurants delivered to your door in minutes. Fresh, fast, and affordable.
+          </p>
+          <!-- Newsletter -->
+          <p class="text-white font-semibold text-sm mb-2">Subscribe for deals</p>
+          <div class="flex items-center bg-white/10 rounded-full overflow-hidden border border-white/20">
+            <input type="email" placeholder="Your email address" class="h-11 bg-transparent text-white text-xs px-4 py-2.5 outline-none flex-1 placeholder-gray-500" />
+            <button class="h-11 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 transition-colors">
+              Subscribe
+            </button>
+          </div>
+          <!-- App badges -->
+          <div class="flex items-center gap-2 mt-4 flex-wrap">
+            <a href="https://apple.com/app-store" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 1.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <span class="text-[10px] font-semibold">App Store</span>
+            </a>
+            <a href="https://play.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M3.18 23.76c.3.17.64.24.99.2l12.25-12.25-2.83-2.83L3.18 23.76zm16.4-12.37l-2.44-1.41-3.16 3.16 3.16 3.16 2.47-1.43c.7-.4.7-1.08-.03-1.48zM2.16 1.04C2.06 1.27 2 1.53 2 1.84v20.33c0 .31.06.57.17.79l.08.07 11.38-11.38v-.27L2.24.96l-.08.08zm10.47 9.67L3.18.24c-.35-.04-.69.03-.99.2l10.41 10.4-.97-.13z"/></svg>
+              <span class="text-[10px] font-semibold">Google Play</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Get to know us -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Get to Know Us</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">About Order.uk</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Careers</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Press &amp; News</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Blog</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Investor Relations</a></li>
+          </ul>
+        </div>
+
+        <!-- Legal Pages -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Legal Pages</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Terms &amp; Conditions</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Privacy Policy</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Cookie Policy</a></li>
+            <li><a href="legal.html#accessibility" class="text-gray-400 text-sm hover:text-primary transition-colors">Accessibility</a></li>
+            <li><a href="legal.html#modern-slavery" class="text-gray-400 text-sm hover:text-primary transition-colors">Modern Slavery Act</a></li>
+          </ul>
+        </div>
+
+        <!-- Important Links -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Important Links</h4>
+          <ul class="space-y-2.5">
+            <li><a href="index.html#faq" class="text-gray-400 text-sm hover:text-primary transition-colors">Help Centre</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Partner with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Ride with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Gift Cards</a></li>
+            <li><a href="index.html#deals" class="text-gray-400 text-sm hover:text-primary transition-colors">Promo Codes</a></li>
+          </ul>
+          <!-- Social icons -->
+          <div class="flex items-center gap-3 mt-5">
+            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+            </a>
+            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
+            </a>
+            <a href="https://snapchat.com" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.518.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="text-gray-500 text-xs">© 2024 Order.uk. All rights reserved.</p>
+        <div class="flex items-center gap-4">
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Privacy Policy</a>
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Terms of Service</a>
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Cookies</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    'use strict';
+
+    /* ── Mobile nav toggle (same behaviour as index.html) ── */
+    const mobileBtn  = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (mobileBtn && mobileMenu) {
+      mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+      document.addEventListener('click', e => {
+        if (!mobileBtn.contains(e.target) && !mobileMenu.contains(e.target)) {
+          mobileMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    const form   = document.getElementById('checkout-form');
+    const errorEl = document.getElementById('form-error');
+    const successEl = document.getElementById('checkout-success');
+
+    /* Islamabad sectors are typed loosely ("F7", "F-7", "F-7 Markaz"), so
+       normalise before matching rather than demanding one exact spelling. */
+    function normSector(v) {
+      let s = String(v || '').trim().replace(/\s+/g, ' ').toUpperCase();
+      s = s.replace(/\s*-\s*/g, '-');
+      s = s.replace(/^([A-Z]{1,2})(\d)/, '$1-$2');
+      return s;
+    }
+    const SECTOR       = /^[A-Z]{1,2}-\d{1,2}(\s+[A-Z][A-Z ]*)?$/;
+    const EMAIL       = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const PHONE       = /^[0-9+\s()-]{7,20}$/;
+    const CARD        = /^[0-9\s]{13,19}$/;
+
+    /* ── Field validation ── */
+    const RULES = {
+      'full-name':  v => v.trim().length >= 2,
+      'email':      v => EMAIL.test(v.trim()),
+      'phone':      v => PHONE.test(v.trim()),
+      'street':     v => v.trim().length >= 4,
+      'postcode':   v => SECTOR.test(normSector(v)),
+      'city':       v => v.trim().length >= 2,
+      'card-number':v => CARD.test(v.trim()),
+      'card-expiry':v => /^(0[1-9]|1[0-2])\/\d{2}$/.test(v.trim()),
+      'card-cvc':   v => /^\d{3,4}$/.test(v.trim()),
+    };
+
+    function validateField(input) {
+      const rule = RULES[input.id];
+      if (!rule) return true;
+      const ok = rule(input.value);
+      const msg = input.parentElement.querySelector('.field-error');
+      if (msg) msg.classList.toggle('hidden', ok);
+      input.classList.toggle('border-red-400', !ok);
+      input.classList.toggle('border-gray-200', ok);
+      return ok;
+    }
+
+    /* Live-clear errors as the user types */
+    Object.keys(RULES).forEach(id => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      input.addEventListener('blur',  () => validateField(input));
+      input.addEventListener('input', () => {
+        const msg = input.parentElement.querySelector('.field-error');
+        if (msg && !msg.classList.contains('hidden')) validateField(input);
+      });
+    });
+
+    /* Postcode auto-uppercase */
+    const postcodeInput = document.getElementById('postcode');
+    if (postcodeInput) {
+      postcodeInput.addEventListener('input', () => {
+        const pos = postcodeInput.selectionStart;
+        postcodeInput.value = postcodeInput.value.toUpperCase();
+        postcodeInput.setSelectionRange(pos, pos);
+      });
+    }
+
+    /* Card number / expiry formatting */
+    const cardNumber = document.getElementById('card-number');
+    if (cardNumber) {
+      cardNumber.addEventListener('input', () => {
+        const pos = cardNumber.selectionStart;
+        const digits = cardNumber.value.replace(/\D/g, '').slice(0, 16);
+        cardNumber.value = digits.replace(/(.{4})/g, '$1 ').trim();
+        cardNumber.setSelectionRange(pos, pos);
+      });
+    }
+
+    const cardExpiry = document.getElementById('card-expiry');
+    if (cardExpiry) {
+      cardExpiry.addEventListener('input', () => {
+        const digits = cardExpiry.value.replace(/\D/g, '').slice(0, 4);
+        cardExpiry.value = digits.length > 2 ? digits.slice(0, 2) + '/' + digits.slice(2) : digits;
+      });
+    }
+
+    /* ── Payment method selection ── */
+    const cardFields = document.getElementById('card-fields');
+    document.querySelectorAll('.payment-option').forEach(option => {
+      option.addEventListener('change', () => {
+        const input = option.querySelector('input[type="radio"]');
+        if (!input.checked) return;
+        document.querySelectorAll('.payment-option').forEach(o => {
+          o.classList.remove('border-primary', 'bg-primary/5');
+          o.classList.add('border-gray-200');
+        });
+        option.classList.add('border-primary', 'bg-primary/5');
+        option.classList.remove('border-gray-200');
+        cardFields.classList.toggle('hidden', option.dataset.value !== 'card');
+      });
+    });
+
+    /* ── Submit ──
+       Validation stays here (it owns the field-level feedback), but the
+       success banner is now revealed only after the order actually exists.
+       The order-placement module below exposes __orderukPlaceOrder, which
+       talks to the API; the banner used to appear the instant the form was
+       valid, which meant "Order placed" was shown for orders that were never
+       created. */
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const isCard = form.querySelector('input[name="payment"]:checked').value === 'card';
+      const ids = ['full-name', 'email', 'phone', 'street', 'postcode', 'city'];
+      if (isCard) ids.push('card-number', 'card-expiry', 'card-cvc');
+
+      let firstInvalid = null;
+      ids.forEach(id => {
+        const input = document.getElementById(id);
+        if (input && !validateField(input) && !firstInvalid) firstInvalid = input;
+      });
+
+      if (firstInvalid) {
+        errorEl.classList.remove('hidden');
+        firstInvalid.focus();
+        return;
+      }
+
+      const method  = isCard ? 'Card Payment' : 'Cash on Delivery';
+      const total   = document.getElementById('sum-total').textContent;
+      const address = document.getElementById('postcode').value.trim().toUpperCase();
+
+      /* No placement module (api.js/sync.js absent) — nothing to call. */
+      if (typeof window.__orderukPlaceOrder !== 'function') return;
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.prev = submitBtn.textContent; submitBtn.textContent = 'Placing order…'; }
+
+      const res = await window.__orderukPlaceOrder(method);
+
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.prev || 'Place Order'; }
+
+      if (!res || !res.ok) {
+        errorEl.textContent = (res && res.message) || 'We could not place your order. Please try again.';
+        errorEl.classList.remove('hidden');
+        errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+      document.getElementById('success-copy').textContent =
+        'Payment method: ' + method + ' — total ' + total +
+        '. We\'re delivering to ' + address + '. Tracking details are on their way.';
+
+      /* A code that lapsed mid-checkout is placed at full price, and the
+         customer is told here rather than discovering it on the bill. */
+      if (res.message) {
+        var note = document.getElementById('promo-note');
+        if (note) {
+          note.textContent = res.message;
+          note.classList.remove('hidden');
+        }
+      }
+
+      successEl.classList.remove('hidden');
+      successEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  </script>
+  <script src="script.js"></script>
+  <script src="auth.js"></script>
+  <script src="catalog.js"></script>
+  <script src="api.js"></script>
+  <script src="sync.js"></script>
+<script src="settings.js"></script>
+  <script>
+  /* ============================================================
+     ORDER PLACEMENT
+     The order is created by the API, not by this page. The
+     server owns the order number, the totals and the status, so
+     two browsers can never disagree about what was ordered or
+     what it cost. On success the order is mirrored into the
+     catalog store so track-order.html has something to show
+     immediately, and the basket is emptied because the order now
+     owns those items.
+     ============================================================ */
+  (function () {
+    'use strict';
+
+    var C = window.OrderUKCatalog;
+    var cart = window.OrderUKCart;
+    var D = window.OrderUKData;
+    var listEl = document.getElementById('sum-items');
+    if (!C || !listEl) return;
+
+    function money(n) { return C.money(n); }
+    function setText(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+    function value(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+    /* ---- 1. the lines the customer is paying for ---------------------
+       The basket is the source of truth: script.js paints the summary rows
+       and the totals from exactly this data. The annotated static rows are
+       only a fallback for when script.js has not loaded. */
+    function cartItems() {
+      if (cart) {
+        var items = cart.getItems();
+        if (items.length) return items;
+      }
+      /* Fallback: rebuild lines from the static rows. They have no product
+         id, so the server cannot price them — handled below. */
+      return [];
+    }
+
+    function summaryItems() {
+      var fromCart = cartItems();
+      if (fromCart.length) {
+        return fromCart.map(function (it) {
+          return {
+            name: it.title || 'Item',
+            qty: Math.max(1, Number(it.quantity) || 1),
+            price: Math.max(0, Number(it.price) || 0)
+          };
+        });
+      }
+      return Array.prototype.map.call(
+        listEl.querySelectorAll('[data-sum-row]'),
+        function (li) {
+          return {
+            name: li.getAttribute('data-name') || 'Item',
+            qty: Math.max(1, parseInt(li.getAttribute('data-qty') || '1', 10) || 1),
+            price: Math.max(0, parseInt(li.getAttribute('data-price') || '0', 10) || 0)
+          };
+        }
+      );
+    }
+
+    /* ---- 2. live totals from the server ------------------------------
+       The local total is a guess. Once the API answers, the real subtotal,
+       tax and delivery replace it so the number the customer approves is the
+       number the server will charge. */
+    function refreshTotalsFromServer(items) {
+      if (!D) return Promise.resolve(null);
+      return D.quoteBasket(items).then(function (q) {
+        if (!q.ok || !q.pricing) return null;
+        setText('sum-subtotal', money(q.pricing.subtotal));
+        setText('sum-tax', money(q.pricing.tax));
+        setText('sum-delivery', q.pricing.deliveryFee > 0 ? money(q.pricing.deliveryFee) : 'Free');
+        setText('sum-total', money(q.pricing.total));
+
+        /* The discount line only earns its place when there is a discount.
+           sync.js forwards the code, so the server prices it against the
+           subtotal it just computed — not against what the page displayed. */
+        var d = Number(q.pricing.discount) || 0;
+        setText('sum-discount', d > 0 ? '-' + money(d) : money(0));
+        setText('sum-promo-code', d > 0 && q.pricing.promoCode ? '(' + q.pricing.promoCode + ')' : '');
+        var row = document.getElementById('sum-discount-row');
+        if (row) row.style.display = d > 0 ? '' : 'none';
+        return q;
+      });
+    }
+
+    /* ---- 3. place it --------------------------------------------------
+       Returns { ok, order } or { ok: false, message } so the form handler
+       can decide what to reveal. Never throws. */
+    function placeOrder(method) {
+      var items = cartItems();
+      var summary = summaryItems();
+
+      if (!items.length && !summary.length) {
+        return Promise.resolve({ ok: false, message: 'Your basket is empty - add something before checking out.' });
+      }
+
+      /* No API layer on this page: fall back to the local store so the
+         storefront still completes a checkout if the modules failed to load. */
+      if (!D) return Promise.resolve(placeLocal(method, summary));
+
+      var isCard = method === 'Card Payment';
+      var payload = {
+        items: items,
+        deliveryType: 'delivery',
+        address: {
+          line1: value('street'),
+          city: value('city'),
+          sector: value('postcode').toUpperCase()
+        },
+        contact: {
+          name: value('full-name') || 'Guest',
+          phone: value('phone'),
+          email: value('email')
+        },
+        payment: { method: isCard ? 'card' : 'cash' }
+      };
+
+      var heldPromo = D.getPromo ? D.getPromo() : null;
+      if (heldPromo) payload.promoCode = heldPromo.code;
+
+      return D.placeOrder(payload).then(function (res) {
+        /* The code can lapse between the menu and this page — a minimum spend
+           the basket just fell under, an expiry mid-session. The server is
+           right to refuse it, and a bare "invalid code" error at the last step
+           helps nobody, so drop the code, place the order at full price, and
+           tell the customer in the confirmation rather than silently charging
+           the discounted total they were shown. */
+        if (!res.ok && heldPromo && res.error && res.error.status === 400) {
+          return D.placeOrder(Object.assign({}, payload, { promoCode: null })).then(function (retry) {
+            if (retry.ok && retry.order) {
+              revealSuccess(retry.order, items.length);
+              return {
+                ok: true,
+                order: retry.order,
+                message: heldPromo.code + ' no longer applies to this basket, so it was placed without the discount.'
+              };
+            }
+            return retry;
+          });
+        }
+
+        if (res.ok && res.order) {
+          revealSuccess(res.order, items.length);
+          return { ok: true, order: res.order };
+        }
+
+        var err = res.error;
+
+        /* Nothing in the basket exists on the server yet — a locally seeded
+           card, or one created in the old admin panel. Say so plainly
+           instead of letting the customer place a Rs. 0 order. */
+        if (res.reason === 'unpublishable' || (res.blocked && res.blocked.length)) {
+          return {
+            ok: false,
+            message: 'One of the items in your basket is not published on the server yet, so we cannot price it. Please remove it or ask an admin to publish it.'
+          };
+        }
+
+        /* Unreachable server: keep the order locally rather than losing a
+           sale, but be explicit that it has not reached the server. */
+        if (err && err.isNetwork) {
+          var local = placeLocal(method, summary);
+          return {
+            ok: true,
+            order: local,
+            offline: true,
+            message: 'Saved locally — we could not reach the server, so tracking will appear once the connection is back.'
+          };
+        }
+
+        return { ok: false, message: (err && err.message) || 'We could not place your order. Please try again.' };
+      });
+    }
+
+    /* The pre-API path, kept for offline use. */
+    function placeLocal(method, summary) {
+      var order = C.addOrder({
+        customer: value('full-name') || 'Guest',
+        email: value('email'),
+        phone: value('phone'),
+        address: [value('street'), value('city')].filter(Boolean).join(', '),
+        sector: value('postcode').toUpperCase(),
+        payment: method,
+        items: summary
+      });
+      revealSuccess(order, summary.length);
+      return order;
+    }
+
+    function revealSuccess(order, lineCount) {
+      var banner = document.getElementById('success-order');
+      var link = document.getElementById('success-track');
+      if (banner && link) {
+        link.textContent = '#' + order.number;
+        link.href = 'track-order.html?order=' + encodeURIComponent(order.number);
+        banner.classList.remove('hidden');
+      }
+      var all = document.getElementById('success-orders-link');
+      if (all) all.classList.remove('hidden');
+
+      if (cart) cart.clear();      /* the order now owns these items */
+
+      setText('sum-meta', 'Order placed \u00b7 ' + lineCount +
+        ' line item' + (lineCount === 1 ? '' : 's'));
+    }
+
+    /* Exposed for the form handler, which owns validation and the banner. */
+    window.__orderukPlaceOrder = placeOrder;
+
+    /* Re-price the basket from the server as soon as the page is ready and
+       again whenever the basket changes, so the totals on screen are the
+       server's totals. */
+    function requote() {
+      var items = cartItems();
+      if (items.length) refreshTotalsFromServer(items);
+    }
+    requote();
+    if (window.OrderUKApi) {
+      window.OrderUKApi.on('catalog:synced', requote);
+    }
+    if (cart && typeof cart.onChange === 'function') cart.onChange(requote);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Order.uk — ignore rules for the whole repository
+#
+# Covers both halves of the project: the static storefront at the root and the
+# Express/MongoDB API in server/. The important rule is that credentials and
+# installed packages never reach git — a leaked .env is a leaked database
+# password, and a committed node_modules/ inflates the clone by tens of
+# thousands of files while hiding the real source of truth.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Dependencies ─────────────────────────────────────────────────────────────
+# Matches the root and server/node_modules in one rule: git's pattern matching
+# treats a leading pattern with no slash as matching at any depth.
+node_modules/
+jspm_packages/
+.pnp
+.pnp.js
+
+# ── Secrets ──────────────────────────────────────────────────────────────────
+# .env is ignored, but .env.example is explicitly re-included below, so the
+# template stays in the repo while real credentials never do.
+.env
+.env.*
+!.env.example
+
+# Server keys, certificates and service-account files, in case any are added
+# beside the code later.
+*.pem
+*.key
+*.crt
+service-account*.json
+secrets/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# ── Test and build artefacts ─────────────────────────────────────────────────
+# The API suites boot a real mongod in memory. mongodb-memory-server caches
+# that binary outside the project by default, but when MONGOMS_DOWNLOAD_DIR or a
+# CI cache points inside the repo it lands here.
+.cache/
+.mongodb-binaries/
+mongodb-binaries/
+.mongodb-binaries
+
+# Coverage and profiling output, whichever runner produces it.
+coverage/
+.nyc_output/
+lcov.info
+*.lcov
+
+# Production bundles. The storefront is hand-written static HTML/CSS/JS and is
+# not built, but the API serves no build output either — these are here so a
+# future bundler cannot accidentally start committing its artefacts.
+dist/
+build/
+.vercel/
+.netlify/
+.render/
+
+# ── Media uploads ──────────────────────────────────────────────────────────
+# Written by POST /api/admin/media. These are user content and database
+# records, not source: committing them would bloat every clone, and the Media
+# collection is the index of truth. The directory is re-created on boot.
+server/uploads/
+uploads/
+
+# ── Local scratch and OS/editor noise ─────────────────────────────────────────
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+*.rej
+Thumbs.db
+desktop.ini
+.DS_Store
+.AppleDouble
+._*
+
+# The project's own .gitignore in server/ already covers most of this; the root
+# copy keeps the rules working for editors and tools that only read the top one.
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Scratch test harnesses kept outside the repo, referenced by absolute path in
+# local tooling.
+scratch/

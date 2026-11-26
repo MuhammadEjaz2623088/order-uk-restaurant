@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en" class="overflow-x-hidden">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="orderuk-api" content="http://localhost:5000/api" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Order.uk Admin — Manage your store</title>
+<link rel="stylesheet" href="../style.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          primary: '#FC8A06',          /* Figma token */
+          'primary-dark': '#e07a00',
+          navy: '#03081D',              /* Figma token */
+          success: '#028643',           /* Figma token */
+          canvas: '#F3F4F6',           /* Figma token */
+          surface: '#FBFBFB'           /* Figma token */
+        },
+        fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+      }
+    }
+  };
+</script>
+<style>
+  /* Compact scrollbars for the data panes. */
+  .admin-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+  .admin-scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 999px; border: 3px solid #fff; }
+  .admin-scroll::-webkit-scrollbar-track { background: transparent; }
+  [hidden] { display: none !important; }
+  /* Long admin-entered names must never blow out a table cell. */
+  .cell-name { max-width: 22rem; }
+  /* Active section in the sidebar, WordPress-style. */
+  .nav-item.is-active { background: #FC8A06; color: #03081D; }
+  .nav-item.is-active:hover { background: #FC8A06; color: #03081D; }
+  .nav-item.is-active [data-badge] { background: rgba(3,8,29,.18); color: #03081D; }
+
+  /* The one form control style used across every CMS view. Defined here rather
+     than repeated per field so a new screen cannot drift from the rest. */
+  .fld { width: 100%; border: 1px solid #E5E7EB; border-radius: .75rem; background: #fff;
+         padding: .625rem .875rem; font-size: .875rem; color: #111827; outline: none;
+         transition: border-color .15s, box-shadow .15s; }
+  .fld:focus { border-color: #FC8A06; box-shadow: 0 0 0 3px rgba(252,138,6,.18); }
+  .fld:disabled { background: #F9FAFB; color: #9CA3AF; cursor: not-allowed; }
+  .fld::placeholder { color: #9CA3AF; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+
+<body class="bg-canvas text-navy antialiased">
+
+<div class="flex min-h-screen">
+
+  <!-- ══════════════════════ SIDEBAR ══════════════════════ -->
+  <div id="sidebar-scrim" hidden
+       class="fixed inset-0 z-40 bg-navy/60 lg:hidden"
+       data-close-sidebar></div>
+
+  <aside id="sidebar"
+         class="fixed lg:static inset-y-0 left-0 z-50 w-64 shrink-0 bg-navy text-white
+                -translate-x-full lg:translate-x-0 transition-transform duration-200
+                flex flex-col">
+
+    <div class="flex items-center gap-2.5 px-5 h-16 border-b border-white/10 shrink-0">
+      <span class="w-9 h-9 rounded-xl bg-primary text-navy font-black grid place-items-center shrink-0">O</span>
+      <div class="min-w-0">
+        <p class="font-black text-sm leading-tight truncate">Order.uk</p>
+        <p class="text-[10px] text-white/50 uppercase tracking-widest">Admin</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto admin-scroll py-4" aria-label="Admin sections">
+      <p class="px-5 pb-2 text-[10px] font-bold uppercase tracking-widest text-white/40">Manage</p>
+      <ul class="space-y-0.5 px-3">
+        <li>
+          <button type="button" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1h3a1 1 0 001-1V10"/></svg>
+            Dashboard
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="products" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            <span class="flex-1 text-left">Products</span>
+            <span data-badge="products" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/70">0</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="categories" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h10M4 18h6"/></svg>
+            <span class="flex-1 text-left">Categories</span>
+            <span data-badge="categories" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/70">0</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="orders" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <span class="flex-1 text-left">Orders</span>
+            <span data-badge="orders" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/70">0</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="restaurants" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM5 10v10m0-10a7 7 0 1114 0v10m0-10v10m0-10H5m14 0h-7m7 0h-7"/></svg>
+            <span class="flex-1 text-left">Restaurants</span>
+            <span data-badge="restaurants" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/70">0</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="media" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span class="flex-1 text-left">Media</span>
+            <span data-badge="media" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/70">0</span>
+          </button>
+        </li>
+      </ul>
+
+      <p class="px-5 pt-6 pb-2 text-[10px] font-bold uppercase tracking-widest text-white/40">Site</p>
+      <ul class="space-y-0.5 px-3">
+        <li>
+          <button type="button" data-nav="settings" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Settings
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="users" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span class="flex-1 text-left">Users</span>
+            <span data-badge="users" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/70">0</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="tools" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>
+            Import / Export
+          </button>
+        </li>
+        <li>
+          <button type="button" data-nav="audit" class="nav-item w-full flex items-center gap-3 px-3 h-11 rounded-lg text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white transition-colors">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span class="flex-1 text-left">Activity log</span>
+            <span data-badge="audit" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/15 text-white/70">0</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="p-3 border-t border-white/10 shrink-0">
+      <a href="../index.html" target="_blank" rel="noopener"
+         class="flex items-center justify-center gap-2 h-11 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold transition-colors">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8L11 17l-4-1v-5l6-5zM3 21h6"/></svg>
+        View storefront
+      </a>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════ MAIN ══════════════════════ -->
+  <div class="flex-1 min-w-0 flex flex-col">
+
+    <header class="sticky top-0 z-30 bg-white border-b border-gray-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-3 h-16">
+          <button type="button" id="sidebar-toggle" aria-label="Open menu"
+                  class="lg:hidden w-11 h-11 -ml-2 grid place-items-center rounded-lg hover:bg-gray-100">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0 flex-1">
+            <h1 id="view-title" class="text-base sm:text-lg font-black truncate">Dashboard</h1>
+            <p id="view-sub" class="text-xs text-gray-500 truncate">Store overview at a glance</p>
+          </div>
+          <span id="save-state" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 shrink-0"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ─────────── DASHBOARD ─────────── -->
+        <section id="view-dashboard" data-view="dashboard">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div class="bg-white rounded-2xl border border-gray-200 p-5">
+              <p class="text-xs font-semibold text-gray-500">Products</p>
+              <p class="text-3xl font-black mt-2 tabular-nums" data-kpi="products">0</p>
+              <p class="text-xs text-gray-400 mt-1" data-kpi-note="products">&nbsp;</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 p-5">
+              <p class="text-xs font-semibold text-gray-500">Categories</p>
+              <p class="text-3xl font-black mt-2 tabular-nums" data-kpi="categories">0</p>
+              <p class="text-xs text-gray-400 mt-1" data-kpi-note="categories">&nbsp;</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 p-5">
+              <p class="text-xs font-semibold text-gray-500">Orders</p>
+              <p class="text-3xl font-black mt-2 tabular-nums" data-kpi="orders">0</p>
+              <p class="text-xs text-gray-400 mt-1" data-kpi-note="orders">&nbsp;</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 p-5">
+              <p class="text-xs font-semibold text-gray-500">Revenue</p>
+              <p class="text-3xl font-black mt-2 tabular-nums" data-kpi="revenue">Rs. 0</p>
+              <p class="text-xs text-gray-400 mt-1" data-kpi-note="revenue">&nbsp;</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mt-6">
+            <div class="bg-white rounded-2xl border border-gray-200">
+              <div class="flex items-center justify-between gap-3 px-5 h-14 border-b border-gray-100">
+                <h2 class="font-bold text-sm">Recent orders</h2>
+                <button type="button" data-nav="orders" class="text-xs font-bold text-primary hover:underline">View all</button>
+              </div>
+              <ul id="dash-orders" class="divide-y divide-gray-100"></ul>
+              <p id="dash-orders-empty" class="px-5 py-8 text-center text-sm text-gray-400">No orders yet.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-200">
+              <div class="flex items-center justify-between gap-3 px-5 h-14 border-b border-gray-100">
+                <h2 class="font-bold text-sm">Price range</h2>
+                <button type="button" data-nav="products" class="text-xs font-bold text-primary hover:underline">Manage products</button>
+              </div>
+              <div class="p-5">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="text-xs font-semibold text-gray-500">Cheapest item</span>
+                  <span class="font-black tabular-nums" data-range="min">Rs. 0</span>
+                </div>
+                <div class="h-px bg-gray-100 my-3"></div>
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="text-xs font-semibold text-gray-500">Priciest item</span>
+                  <span class="font-black tabular-nums" data-range="max">Rs. 0</span>
+                </div>
+                <div class="h-px bg-gray-100 my-3"></div>
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="text-xs font-semibold text-gray-500">Average item</span>
+                  <span class="font-black tabular-nums" data-range="avg">Rs. 0</span>
+                </div>
+                <p class="text-xs text-gray-400 mt-4 leading-relaxed">
+                  Delivery is a flat <strong data-const="fee">Rs. 150</strong> and tax is
+                  <strong data-const="tax">20%</strong> of the food subtotal, matching the storefront.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────── PRODUCTS ─────────── -->
+        <section id="view-products" data-view="products" hidden>
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <div class="relative flex-1 min-w-[12rem]">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="product-search" type="search" placeholder="Search products…"
+                     class="w-full h-11 pl-9 pr-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+            </div>
+            <select id="product-filter-category"
+                    class="h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-primary">
+              <option value="">All categories</option>
+            </select>
+            <label class="flex items-center gap-2 text-sm font-semibold text-gray-600 select-none cursor-pointer">
+              <input id="product-filter-active" type="checkbox" class="w-4 h-4 accent-[#FC8A06]" />
+              Active only
+            </label>
+            <button type="button" id="product-add"
+                    class="h-11 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-bold inline-flex items-center gap-2 transition-colors">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              Add product
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+            <div class="overflow-x-auto admin-scroll">
+              <table class="w-full text-sm min-w-[46rem]">
+                <thead class="bg-surface border-b border-gray-200 text-left">
+                  <tr class="text-[11px] uppercase tracking-wider text-gray-500">
+                    <th class="px-4 py-3 font-bold">Item</th>
+                    <th class="px-4 py-3 font-bold">Category</th>
+                    <th class="px-4 py-3 font-bold text-right">Price</th>
+                    <th class="px-4 py-3 font-bold text-center">Sizes</th>
+                    <th class="px-4 py-3 font-bold text-center">Status</th>
+                    <th class="px-4 py-3 font-bold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="product-rows" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+            <p id="product-empty" hidden class="px-5 py-12 text-center text-sm text-gray-400">No products match.</p>
+          </div>
+        </section>
+
+        <!-- ─────────── CATEGORIES ─────────── -->
+        <section id="view-categories" data-view="categories" hidden>
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <p class="text-sm text-gray-500 flex-1 min-w-[12rem]">
+              These tiles drive the <strong>Popular Categories</strong> strip on the home page.
+            </p>
+            <button type="button" id="category-add"
+                    class="h-11 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-bold inline-flex items-center gap-2 transition-colors">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              Add category
+            </button>
+          </div>
+          <div id="category-grid-admin" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"></div>
+          <p id="category-empty" hidden class="px-5 py-12 text-center text-sm text-gray-400 bg-white rounded-2xl border border-gray-200">No categories yet.</p>
+        </section>
+
+        <!-- ─────────── ORDERS ─────────── -->
+        <section id="view-orders" data-view="orders" hidden>
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <div class="relative flex-1 min-w-[12rem]">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="order-search" type="search" placeholder="Search by number, customer or sector…"
+                     class="w-full h-11 pl-9 pr-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+            </div>
+            <select id="order-filter-status"
+                    class="h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-primary">
+              <option value="">All statuses</option>
+            </select>
+            <button type="button" id="order-add"
+                    class="h-11 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-bold inline-flex items-center gap-2 transition-colors">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              Add order
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+            <div class="overflow-x-auto admin-scroll">
+              <table class="w-full text-sm min-w-[44rem]">
+                <thead class="bg-surface border-b border-gray-200 text-left">
+                  <tr class="text-[11px] uppercase tracking-wider text-gray-500">
+                    <th class="px-4 py-3 font-bold">Order</th>
+                    <th class="px-4 py-3 font-bold">Customer</th>
+                    <th class="px-4 py-3 font-bold">Sector</th>
+                    <th class="px-4 py-3 font-bold text-right">Total</th>
+                    <th class="px-4 py-3 font-bold">Status</th>
+                    <th class="px-4 py-3 font-bold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="order-rows" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+            <p id="order-empty" hidden class="px-5 py-12 text-center text-sm text-gray-400">No orders match.</p>
+          </div>
+        </section>
+
+        <!-- ─────────── TOOLS ─────────── -->
+        <section id="view-tools" data-view="tools" hidden>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div class="bg-white rounded-2xl border border-gray-200 p-5">
+              <h2 class="font-bold">Export catalog</h2>
+              <p class="text-sm text-gray-500 mt-1 mb-4">Download every product and category as JSON for backup or migration.</p>
+              <button type="button" id="tool-export"
+                      class="h-11 px-4 rounded-xl bg-navy hover:bg-navy/90 text-white text-sm font-bold">Download JSON</button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-200 p-5">
+              <h2 class="font-bold">Import catalog</h2>
+              <p class="text-sm text-gray-500 mt-1 mb-4">Replace the current catalog with a previously exported file.</p>
+              <input type="file" id="tool-import" accept="application/json,.json"
+                     class="block w-full text-sm" />
+              <p id="import-error" hidden class="text-xs text-red-600 mt-2 font-semibold"></p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-200 p-5">
+              <h2 class="font-bold">How the storefront picks this up</h2>
+              <p class="text-sm text-gray-500 mt-2 leading-relaxed">
+                The catalog is stored in this browser under
+                <code class="px-1 py-0.5 rounded bg-gray-100 text-[12px]">orderuk_admin_catalog_v1</code>.
+                <code class="px-1 py-0.5 rounded bg-gray-100 text-[12px]">order.html</code> renders the menu from it and
+                <code class="px-1 py-0.5 rounded bg-gray-100 text-[12px]">index.html</code> renders the category strip.
+                Both keep their built-in markup whenever nothing has been saved, and both update live in other open tabs.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-red-200 p-5">
+              <h2 class="font-bold text-red-700">Reset to defaults</h2>
+              <p class="text-sm text-gray-500 mt-1 mb-4">Re-seed the catalog from the storefront's own markup. This cannot be undone.</p>
+              <button type="button" id="tool-reset"
+                      class="h-11 px-4 rounded-xl border border-red-300 text-red-700 hover:bg-red-50 text-sm font-bold">Reset catalog</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════════════════ RESTAURANTS ══════════════════════ -->
+        <section id="view-restaurants" data-view="restaurants" hidden>
+          <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-xl font-black text-[#03081D]">Restaurants</h1>
+              <p class="text-sm text-gray-500 mt-0.5">Every kitchen on the platform.</p>
+            </div>
+            <button type="button" data-action="restaurant-new"
+                    class="bg-[#03081D] hover:bg-[#FC8A06] text-white text-sm font-bold px-4 h-11 rounded-xl transition-colors">Add restaurant</button>
+          </header>
+          <div id="restaurant-list" class="space-y-3"></div>
+        </section>
+
+        <!-- ══════════════════════ MEDIA ══════════════════════ -->
+        <section id="view-media" data-view="media" hidden>
+          <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-xl font-black text-[#03081D]">Media</h1>
+              <p class="text-sm text-gray-500 mt-0.5">Images available to products, categories and restaurants.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="media-usage"
+                      class="h-11 px-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">Recount usage</button>
+              <label for="media-file"
+                     class="bg-[#FC8A06] hover:bg-[#e87d05] text-white text-sm font-bold px-4 h-11 rounded-xl cursor-pointer inline-flex items-center transition-colors">
+                <input id="media-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" class="sr-only" />
+                Upload image
+              </label>
+            </div>
+          </header>
+
+          <div id="media-progress" hidden class="mb-4">
+            <div class="h-2 rounded-full bg-gray-200 overflow-hidden"><div id="media-bar" class="h-full bg-[#FC8A06] transition-all" style="width:0%"></div></div>
+            <p id="media-progress-text" class="text-xs text-gray-500 mt-1.5">Uploading…</p>
+          </div>
+
+          <p class="text-xs text-gray-500 mb-4">JPG, PNG, WebP, GIF or AVIF, up to 5 MB. Copy a path into a product, category or restaurant to use one.</p>
+          <div id="media-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- ══════════════════════ SETTINGS ══════════════════════ -->
+        <section id="view-settings" data-view="settings" hidden>
+          <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-xl font-black text-[#03081D]">Site settings</h1>
+              <p class="text-sm text-gray-500 mt-0.5">These values drive the whole storefront. Money is recalculated by the server on every order.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="settings-reset"
+                      class="h-11 px-3 rounded-xl border border-red-300 text-red-700 hover:bg-red-50 text-sm font-bold">Reset to defaults</button>
+              <button type="button" data-action="settings-save" id="settings-save"
+                      class="bg-[#03081D] hover:bg-[#FC8A06] text-white text-sm font-bold px-5 h-11 rounded-xl transition-colors">Save changes</button>
+            </div>
+          </header>
+
+          <form id="settings-form" class="space-y-5 max-w-3xl">
+            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+              <h2 class="text-sm font-black text-[#03081D] mb-4">Identity</h2>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Site name</span>
+                  <input name="siteName" class="fld" maxlength="60" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Tagline</span>
+                  <input name="tagline" class="fld" maxlength="120" /></label>
+                <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Logo URL</span>
+                  <input name="logoUrl" class="fld" placeholder="/uploads/logo.png or https://…" /></label>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+              <h2 class="text-sm font-black text-[#03081D] mb-1">Money</h2>
+              <p class="text-xs text-gray-500 mb-4">Applied to every basket. Changing the tax rate here changes it everywhere at once.</p>
+              <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Tax rate (%)</span>
+                  <input name="taxPercent" type="number" min="0" max="100" step="0.5" class="fld" />
+                  <span class="text-[11px] text-gray-400">Stored as a fraction, e.g. 20% is 0.2</span></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Delivery fee (Rs.)</span>
+                  <input name="deliveryFee" type="number" min="0" step="1" class="fld" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Free over (Rs.)</span>
+                  <input name="freeDeliveryOver" type="number" min="0" step="10" class="fld" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Minimum order (Rs.)</span>
+                  <input name="minOrder" type="number" min="0" step="10" class="fld" /></label>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+              <h2 class="text-sm font-black text-[#03081D] mb-4">Contact</h2>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Support email</span>
+                  <input name="supportEmail" type="email" class="fld" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Support phone</span>
+                  <input name="supportPhone" class="fld" /></label>
+                <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Address</span>
+                  <input name="address" class="fld" maxlength="200" /></label>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+              <h2 class="text-sm font-black text-[#03081D] mb-4">Announcement bar</h2>
+              <label class="flex items-center gap-2.5 text-sm text-gray-700 mb-4 cursor-pointer">
+                <input type="checkbox" name="announcement.enabled" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" /> Show the bar
+              </label>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Message</span>
+                  <input name="announcement.text" class="fld" maxlength="160" placeholder="Free delivery over Rs. 3,000" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Link (optional)</span>
+                  <input name="announcement.link" class="fld" placeholder="order.html" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Tone</span>
+                  <select name="announcement.tone" class="fld">
+                    <option value="info">Info</option><option value="success">Success</option>
+                    <option value="warning">Warning</option><option value="urgent">Urgent</option>
+                  </select></label>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+              <h2 class="text-sm font-black text-[#03081D] mb-4">Social links</h2>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Facebook</span><input name="social.facebook" class="fld" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Instagram</span><input name="social.instagram" class="fld" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">X</span><input name="social.x" class="fld" /></label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">WhatsApp</span><input name="social.whatsapp" class="fld" /></label>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-red-100 p-5 shadow-sm">
+              <h2 class="text-sm font-black text-[#03081D] mb-1">Availability</h2>
+              <p class="text-xs text-gray-500 mb-4">Presentation only. The API keeps serving either way — this never takes the site down.</p>
+              <div class="space-y-3">
+                <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+                  <input type="checkbox" name="maintenanceMode" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" /> Maintenance mode
+                </label>
+                <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+                  <input type="checkbox" name="pauseOrdering" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" /> Pause new orders
+                </label>
+                <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Maintenance message</span>
+                  <textarea name="maintenanceMessage" rows="2" class="fld" maxlength="300"></textarea></label>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ══════════════════════ USERS ══════════════════════ -->
+        <section id="view-users" data-view="users" hidden>
+          <header class="mb-5">
+            <h1 class="text-xl font-black text-[#03081D]">Users</h1>
+            <p class="text-sm text-gray-500 mt-0.5">Roles and account access. You cannot remove your own admin access.</p>
+          </header>
+
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <input id="user-search" type="search" placeholder="Search name, email or phone…"
+                   class="fld max-w-xs" aria-label="Search users" />
+            <select id="user-role" class="fld max-w-[10rem]" aria-label="Filter by role">
+              <option value="">All roles</option>
+              <option value="admin">Admin</option>
+              <option value="restaurant">Restaurant</option>
+              <option value="customer">Customer</option>
+            </select>
+            <button type="button" data-action="user-clear" class="h-11 px-3 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50">Clear</button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-left text-[11px] font-bold uppercase tracking-wide text-gray-500">
+                  <tr>
+                    <th class="px-4 py-3">Account</th><th class="px-4 py-3">Role</th>
+                    <th class="px-4 py-3">Orders</th><th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="user-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════════════════════ AUDIT ══════════════════════ -->
+        <section id="view-audit" data-view="audit" hidden>
+          <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-xl font-black text-[#03081D]">Activity log</h1>
+              <p class="text-sm text-gray-500 mt-0.5">Who changed what, and when. Append-only — entries can never be edited or removed.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="audit-resource" class="fld max-w-[10rem]" aria-label="Filter by resource">
+                <option value="">Everything</option>
+                <option value="settings">Settings</option><option value="product">Products</option>
+                <option value="category">Categories</option><option value="order">Orders</option>
+                <option value="restaurant">Restaurants</option><option value="user">Users</option>
+                <option value="media">Media</option>
+              </select>
+            </div>
+          </header>
+          <div id="audit-list" class="space-y-2"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════════════ PRODUCT MODAL ══════════════════════ -->
+<div id="product-modal" hidden class="fixed inset-0 z-[60] overflow-y-auto">
+  <div class="fixed inset-0 bg-navy/60" data-close-product></div>
+  <div class="relative min-h-full flex items-start sm:items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="product-modal-title"
+         class="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl my-8">
+      <div class="flex items-center justify-between gap-3 px-5 h-14 border-b border-gray-100">
+        <h2 id="product-modal-title" class="font-black text-sm">Add product</h2>
+        <button type="button" data-close-product aria-label="Close"
+                class="w-11 h-11 -mr-2 grid place-items-center rounded-lg hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="product-form" class="p-5 space-y-4">
+        <input type="hidden" name="id" />
+
+        <div>
+          <label for="pf-name" class="block text-xs font-bold text-navy mb-1.5">Name</label>
+          <input id="pf-name" name="name" required maxlength="120"
+                 class="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="pf-category" class="block text-xs font-bold text-navy mb-1.5">Category</label>
+            <select id="pf-category" name="categoryId"
+                    class="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm outline-none focus:border-primary">
+              <option value="">Uncategorised</option>
+            </select>
+          </div>
+          <div>
+            <label for="pf-image" class="block text-xs font-bold text-navy mb-1.5">Image URL</label>
+            <input id="pf-image" name="image" placeholder="https://…"
+                   class="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          </div>
+        </div>
+
+        <div>
+          <label for="pf-description" class="block text-xs font-bold text-navy mb-1.5">Description</label>
+          <textarea id="pf-description" name="description" rows="3" maxlength="400"
+                    class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-y"></textarea>
+        </div>
+
+        <fieldset>
+          <legend class="text-xs font-bold text-navy mb-1.5">Size prices (Rs.)</legend>
+          <p class="text-xs text-gray-500 mb-2">The Medium price is what the storefront shows by default.</p>
+          <div id="pf-sizes" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </fieldset>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="pf-rating" class="block text-xs font-bold text-navy mb-1.5">Rating (0–5)</label>
+            <input id="pf-rating" name="rating" type="number" min="0" max="5" step="0.5"
+                   class="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-primary" />
+          </div>
+          <label class="flex items-center gap-2 h-11 cursor-pointer select-none">
+            <input type="checkbox" name="active" class="w-4 h-4 accent-[#FC8A06]" />
+            <span class="text-sm font-semibold">Active</span>
+          </label>
+          <label class="flex items-center gap-2 h-11 cursor-pointer select-none">
+            <input type="checkbox" name="featured" class="w-4 h-4 accent-[#FC8A06]" />
+            <span class="text-sm font-semibold">Featured</span>
+          </label>
+        </div>
+
+        <p id="product-form-error" hidden class="text-xs text-red-600 font-semibold"></p>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+          <button type="button" data-close-product
+                  class="h-11 px-4 rounded-xl border border-gray-200 text-sm font-bold hover:bg-gray-50">Cancel</button>
+          <button type="submit"
+                  class="h-11 px-5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-bold">Save product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ CATEGORY MODAL ══════════════════════ -->
+<div id="category-modal" hidden class="fixed inset-0 z-[60] overflow-y-auto">
+  <div class="fixed inset-0 bg-navy/60" data-close-category></div>
+  <div class="relative min-h-full flex items-start sm:items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="category-modal-title"
+         class="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl my-8">
+      <div class="flex items-center justify-between gap-3 px-5 h-14 border-b border-gray-100">
+        <h2 id="category-modal-title" class="font-black text-sm">Add category</h2>
+        <button type="button" data-close-category aria-label="Close"
+                class="w-11 h-11 -mr-2 grid place-items-center rounded-lg hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="category-form" class="p-5 space-y-4">
+        <input type="hidden" name="id" />
+        <div>
+          <label for="cf-name" class="block text-xs font-bold text-navy mb-1.5">Name</label>
+          <input id="cf-name" name="name" required maxlength="80"
+                 class="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+        </div>
+        <div>
+          <label for="cf-image" class="block text-xs font-bold text-navy mb-1.5">Image URL</label>
+          <input id="cf-image" name="image" placeholder="https://…"
+                 class="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="cf-count" class="block text-xs font-bold text-navy mb-1.5">Restaurants</label>
+            <input id="cf-count" name="restaurantCount" type="number" min="0" step="1"
+                   class="w-full h-11 px-3 rounded-xl border border-gray-200 text-sm outline-none focus:border-primary" />
+          </div>
+          <label class="flex items-center gap-2 h-11 cursor-pointer select-none">
+            <input type="checkbox" name="active" class="w-4 h-4 accent-[#FC8A06]" />
+            <span class="text-sm font-semibold">Active</span>
+          </label>
+        </div>
+        <p id="category-form-error" hidden class="text-xs text-red-600 font-semibold"></p>
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+          <button type="button" data-close-category
+                  class="h-11 px-4 rounded-xl border border-gray-200 text-sm font-bold hover:bg-gray-50">Cancel</button>
+          <button type="submit"
+                  class="h-11 px-5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-bold">Save category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ RESTAURANT MODAL ══════════════════════ -->
+<div id="restaurant-modal" hidden class="fixed inset-0 z-[70]">
+  <div class="fixed inset-0 bg-navy/60" data-close-restaurant></div>
+  <div class="relative min-h-full flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto admin-scroll" role="dialog" aria-modal="true" aria-labelledby="restaurant-modal-title">
+      <div class="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between z-10">
+        <h2 id="restaurant-modal-title" class="font-black text-lg">Edit restaurant</h2>
+        <button type="button" data-close-restaurant class="w-9 h-9 rounded-lg hover:bg-gray-100 grid place-items-center" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="restaurant-form" class="p-6 space-y-5">
+        <input type="hidden" id="restaurant-id" />
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Name <span class="text-red-500">*</span></span>
+            <input id="restaurant-name" required maxlength="120" class="fld" /></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Tagline</span>
+            <input id="restaurant-tagline" maxlength="160" class="fld" /></label>
+          <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Description</span>
+            <textarea id="restaurant-description" rows="3" maxlength="1000" class="fld"></textarea></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Logo URL</span>
+            <input id="restaurant-logo" class="fld" placeholder="/uploads/logo.png" /></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Cover image URL</span>
+            <input id="restaurant-cover" class="fld" placeholder="/uploads/cover.jpg" /></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Cuisine (comma separated)</span>
+            <input id="restaurant-cuisine" class="fld" placeholder="Pakistani, Fast Food" /></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Price level</span>
+            <select id="restaurant-price" class="fld">
+              <option value="1">Rs. — Budget</option><option value="2">Rs. Rs. — Moderate</option><option value="3">Rs. Rs. Rs. — Expensive</option>
+            </select></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Status</span>
+            <select id="restaurant-status" class="fld">
+              <option value="open">Open</option><option value="closed">Closed</option><option value="suspended">Suspended</option>
+            </select></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Phone</span>
+            <input id="restaurant-phone" class="fld" /></label>
+          <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Address</span>
+            <input id="restaurant-address" class="fld" placeholder="F-7 Markaz, Islamabad" /></label>
+        </div>
+
+        <!-- Platform-only fields. The server refuses these for a restaurant-role
+             account; they are visible here because this screen is admin-only. -->
+        <fieldset class="border-t border-gray-100 pt-5">
+          <legend class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-3">Platform</legend>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Rating</span>
+              <input id="restaurant-rating" type="number" min="0" max="5" step="0.1" class="fld" /></label>
+            <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Review count</span>
+              <input id="restaurant-reviews" type="number" min="0" step="1" class="fld" /></label>
+          </div>
+          <div class="mt-4 space-y-2.5">
+            <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="restaurant-featured" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" /> Featured on the home page</label>
+            <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="restaurant-accepting" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" /> Accepting orders</label>
+            <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="restaurant-delivery" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" /> Offers delivery</label>
+            <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" id="restaurant-collection" class="w-4 h-4 rounded border-gray-300 accent-[#FC8A06]" /> Offers collection</label>
+          </div>
+        </fieldset>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <button type="button" data-close-restaurant class="h-11 px-4 rounded-xl border border-gray-200 text-sm font-bold hover:bg-gray-50">Cancel</button>
+          <button type="submit" id="restaurant-save" class="bg-[#03081D] hover:bg-[#FC8A06] text-white text-sm font-bold px-5 h-11 rounded-xl transition-colors">Save restaurant</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ ORDER DRAWER ══════════════════════ -->
+<div id="order-drawer" hidden class="fixed inset-0 z-[60]">
+  <div class="fixed inset-0 bg-navy/60" data-close-order></div>
+  <aside class="absolute inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl flex flex-col" role="dialog" aria-modal="true" aria-labelledby="order-drawer-title">
+    <div class="flex items-center justify-between gap-3 px-5 h-14 border-b border-gray-100 shrink-0">
+      <h2 id="order-drawer-title" class="font-black text-sm truncate">Order</h2>
+      <button type="button" data-close-order aria-label="Close"
+              class="w-11 h-11 -mr-2 grid place-items-center rounded-lg hover:bg-gray-100">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="order-drawer-body" class="flex-1 overflow-y-auto admin-scroll p-5"></div>
+  </aside>
+</div>
+
+<!-- ══════════════════════ ORDER EDIT ══════════════════════ -->
+<div id="order-edit-modal" hidden class="fixed inset-0 z-[70]">
+  <div class="fixed inset-0 bg-navy/60" data-close-order-edit></div>
+  <div class="relative min-h-full flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="order-edit-title">
+      <div class="border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+        <h2 id="order-edit-title" class="font-black text-lg">Edit order <span id="order-edit-number" class="text-gray-400 font-semibold"></span></h2>
+        <button type="button" data-close-order-edit class="w-9 h-9 rounded-lg hover:bg-gray-100 grid place-items-center" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="order-edit-form" class="p-6 space-y-4">
+        <input type="hidden" id="order-edit-id" />
+        <p class="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2.5">
+          Items and totals are not editable — an order is a financial record. This fixes the
+          contact details, the address and the note.
+        </p>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Customer name</span>
+            <input id="oe-name" maxlength="80" class="fld" /></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Phone</span>
+            <input id="oe-phone" maxlength="40" class="fld" /></label>
+          <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Email</span>
+            <input id="oe-email" type="email" class="fld" /></label>
+          <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Street address</span>
+            <input id="oe-line1" maxlength="200" class="fld" /></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Sector</span>
+            <input id="oe-sector" maxlength="20" class="fld" placeholder="F-7" /></label>
+          <label class="block"><span class="block text-xs font-bold text-gray-600 mb-1.5">Payment method</span>
+            <select id="oe-payment" class="fld">
+              <option value="cash">Cash on delivery</option><option value="card">Card</option>
+            </select></label>
+          <label class="block sm:col-span-2"><span class="block text-xs font-bold text-gray-600 mb-1.5">Note</span>
+            <textarea id="oe-notes" rows="2" maxlength="400" class="fld"></textarea></label>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <button type="button" data-close-order-edit class="h-11 px-4 rounded-xl border border-gray-200 text-sm font-bold hover:bg-gray-50">Cancel</button>
+          <button type="submit" id="order-edit-save" class="bg-[#03081D] hover:bg-[#FC8A06] text-white text-sm font-bold px-5 h-11 rounded-xl transition-colors">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ CONFIRM ══════════════════════ -->
+<div id="confirm-modal" hidden class="fixed inset-0 z-[70]">
+  <div class="fixed inset-0 bg-navy/60" data-confirm-cancel></div>
+  <div class="relative min-h-full flex items-center justify-center p-4">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body"
+         class="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5">
+      <h2 id="confirm-title" class="font-black">Are you sure?</h2>
+      <p id="confirm-body" class="text-sm text-gray-500 mt-2"></p>
+      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-5">
+        <button type="button" data-confirm-cancel
+                class="h-11 px-4 rounded-xl border border-gray-200 text-sm font-bold hover:bg-gray-50">Cancel</button>
+        <button type="button" data-confirm-ok
+                class="h-11 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ TOASTS ══════════════════════ -->
+<div id="toasts" class="fixed bottom-4 right-4 z-[80] space-y-2 w-[min(22rem,calc(100vw-2rem))]"></div>
+
+<script src="../catalog.js"></script>
+<script>
+/* The dashboard syncs only after an admin session is confirmed, and it needs
+   inactive products — so it opts out of sync.js's automatic storefront
+   bootstrap and drives the sync itself. */
+window.ORDERUK_NO_AUTOBOOT = true;
+</script>
+<script src="../api.js"></script>
+<script src="../sync.js"></script>
+<script src="admin.js"></script>
+<script src="cms.js"></script>
+</body>
+</html>

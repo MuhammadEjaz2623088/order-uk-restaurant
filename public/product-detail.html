@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth overflow-x-hidden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="orderuk-api" content="http://localhost:5000/api" />
+  <meta name="description" content="Royal Double Beef Burger from Chef Burgers Islamabad — customise your size and add-ons and add it to your Order.uk basket." />
+  <title>Royal Double Beef Burger | Chef Burgers Islamabad | Order.uk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FC8A06',
+            'primary-dark': '#e07a00',
+            navy: '#03081D',
+            'light-gray': '#F8F9FA',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="font-sans bg-white text-navy antialiased">
+  <!-- Availability banners. Populated by settings.js from the admin dashboard;
+       hidden by default so a normal storefront shows nothing. -->
+  <div id="orderuk-banner-maintenance" hidden class="sticky top-0 z-50 bg-amber-400 text-[#03081D] text-sm font-bold text-center py-2.5 px-4"></div>
+  <div id="orderuk-banner-paused" hidden class="sticky top-0 z-50 bg-[#FC8A06] text-white text-sm font-bold text-center py-2.5 px-4"></div>
+
+  <header>
+
+  <!-- ===================== TOP PROMO BAR ===================== -->
+  <div class="promo-bar bg-primary text-white text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+      <!-- Left promo text -->
+      <div class="hidden lg:flex items-center gap-2 font-semibold whitespace-nowrap justify-self-start min-w-0">
+        <span class="bg-white text-primary text-[10px] font-bold px-2 py-0.5 rounded">HOT DEAL</span>
+        <span class="truncate">Get up to <strong>-40%</strong> off your first order! Use code <strong>ORDER40</strong></span>
+      </div>
+      <!-- Center: delivery location -->
+      <div class="hidden sm:flex max-w-[150px] xs:max-w-[190px] sm:max-w-none truncate items-center gap-1.5 bg-white/20 rounded-full px-3 py-1 text-white text-xs justify-self-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Delivering to: <strong>Islamabad F7 Markaz</strong></span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+      </div>
+      <!-- Right: cart widget -->
+      <div class="flex items-center gap-2 justify-self-end">
+        <div id="cart-btn" class="cart-trigger flex items-center gap-1.5 bg-green-600 rounded-full px-3 py-1 text-white text-xs font-semibold cursor-pointer hover:bg-green-700 transition-colors" data-cart-count="0" aria-label="Open basket, 0 items, Rs. 0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span class="ouc-count" id="header-cart-count">0 items</span>
+          <span class="ouc-total font-bold" id="header-cart-total">Rs. 0</span>
+        </div>
+        <div id="auth-topbar-actions" class="hidden sm:flex items-center gap-2 text-white text-xs">
+            <a href="index.html" data-auth-trigger="login" class="hover:underline">Sign in</a>
+            <span data-auth-sep>|</span>
+            <a href="index.html" data-auth-trigger="register" class="hover:underline">Register</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="bg-navy sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
+      <!-- Logo -->
+      <a href="index.html" class="flex items-center gap-1 text-white font-black text-xl tracking-tight">
+        <span>Order</span><span class="text-primary text-2xl leading-none">.</span><span>uk</span>
+      </a>
+      <!-- Nav links -->
+      <div class="hidden md:flex items-center gap-1">
+        <a href="index.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Home</a>
+        <a href="index.html#deals" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Featured Deals</a>
+        <a href="order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Grand Menu</a>
+        <a href="restaurant.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-white bg-primary active">Restaurants</a>
+        <a href="track-order.html" class="nav-link text-sm font-medium px-4 py-1.5 rounded-full hover:text-white transition-all text-gray-300 hover:bg-white/10">Track Order</a>
+      </div>
+      <!-- CTA -->
+      <div id="auth-nav-actions" class="flex items-center gap-2">
+        <button class="hidden sm:block text-gray-300 text-sm font-medium hover:text-white transition-colors" data-auth-trigger="login">Login</button>
+        <button class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-1.5 rounded-full transition-colors" data-auth-trigger="register">
+          + Register
+        </button>
+        <!-- Mobile hamburger -->
+        <button id="mobile-menu-btn" aria-label="Open menu" class="md:hidden text-white ml-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-navy border-t border-white/10 px-4 pb-4">
+        <a href="index.html" class="block text-sm font-medium py-2 border-b border-white/10 text-primary">Home</a>
+      <a href="index.html#deals" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Featured Deals</a>
+      <a href="order.html" class="block text-sm font-medium py-2 border-b border-white/10 text-gray-300">Grand Menu</a>
+      <a href="restaurant.html" class="block text-sm font-medium py-2 border-b border-white/10 text-primary">Restaurants</a>
+      <a href="track-order.html" class="block text-sm font-medium py-2 text-gray-300">Track Order</a>
+    </div>
+  </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+
+    <!-- ============================================================
+         BREADCRUMB
+         ============================================================ -->
+    <nav aria-label="Breadcrumb" class="mb-6">
+      <ol class="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+        <li>
+          <a href="index.html" class="hover:text-primary transition-colors">Home</a>
+        </li>
+        <li aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </li>
+        <li>
+          <a href="index.html#restaurants" class="hover:text-primary transition-colors">Restaurants</a>
+        </li>
+        <li aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </li>
+        <li>
+          <a href="restaurant.html" class="hover:text-primary transition-colors">Chef Burgers Islamabad</a>
+        </li>
+        <li aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </li>
+        <li class="font-medium text-navy" aria-current="page">Royal Double Beef Burger</li>
+      </ol>
+    </nav>
+
+    <!-- ============================================================
+         MAIN PRODUCT GRID
+         ============================================================ -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+      <!-- ─────────── LEFT: media & gallery ─────────── -->
+      <div>
+        <div class="relative rounded-3xl overflow-hidden shadow-md bg-light-gray">
+          <img
+            id="main-image"
+            src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&h=900&fit=crop&q=80"
+            alt="Royal Double Beef Burger"
+            width="900"
+            height="900"
+            class="w-full aspect-square object-cover transition-opacity duration-300"
+          />
+
+          <!-- Discount badge -->
+          <span class="absolute top-4 left-4 bg-primary hover:bg-primary-dark text-white text-xs font-black px-3 py-1.5 rounded-full shadow-lg transition-colors">
+            -20% OFF
+          </span>
+
+          <!-- Bestseller badge -->
+          <span class="absolute top-4 right-4 bg-navy text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+            🌶️ Bestseller
+          </span>
+        </div>
+
+        <!-- Thumbnails -->
+        <div id="gallery-thumbs" class="grid grid-cols-4 gap-2 sm:gap-3 mt-4" role="group" aria-label="Product images">
+        </div>
+      </div>
+
+      <!-- ─────────── RIGHT: details & customisation ─────────── -->
+      <div>
+        <!-- Restaurant -->
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-sm text-gray-500">Chef Burgers Islamabad</span>
+          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-50 text-emerald-500" title="Verified restaurant" aria-label="Verified restaurant">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </div>
+
+        <!-- Title -->
+        <h1 class="text-3xl font-black text-navy leading-tight mb-3">Royal Double Beef Burger</h1>
+
+        <!-- Rating & prep time -->
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <span class="inline-flex items-center gap-1.5 bg-light-gray border border-gray-200 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+            <span aria-hidden="true">⭐</span> 4.8
+            <span class="text-gray-400 font-normal">(120+ Reviews)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 bg-light-gray border border-gray-200 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+            <span aria-hidden="true">⏱️</span> 15-20 mins
+          </span>
+        </div>
+
+        <!-- Price -->
+        <div class="flex items-baseline gap-3 mb-4">
+          <span id="unit-price" class="text-3xl font-black text-primary tabular-nums">Rs. 1,950</span>
+          <span class="text-sm text-gray-400 line-through tabular-nums">Rs. 2,450</span>
+          <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Save Rs. 500</span>
+        </div>
+
+        <!-- Description -->
+        <p class="text-sm text-gray-600 leading-relaxed mb-7">
+          Two flame-grilled smashed beef patties layered with aged cheddar, caramelised red onions and
+          our secret house sauce, finished with crisp lettuce and pickles on a toasted brioche bun.
+          Pressed to order and served hot.
+        </p>
+
+        <!-- ─────────── Section A: size ─────────── -->
+        <fieldset class="border border-gray-200 rounded-3xl p-5 mb-4 transition-shadow hover:shadow-sm">
+          <legend class="sr-only">Select size</legend>
+          <h2 class="text-sm font-bold text-navy mb-3">Select Size</h2>
+          <div class="space-y-2">
+            <label class="size-option flex items-center justify-between gap-3 cursor-pointer select-none border border-gray-200 rounded-2xl px-4 py-3 transition-all hover:border-gray-300 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <span class="flex items-center gap-3">
+                <input type="radio" name="size" value="Regular" data-price="0" checked
+                  class="w-4 h-4 accent-[#FC8A06]" />
+                <span class="text-sm font-semibold text-navy">Regular</span>
+              </span>
+              <span class="text-xs font-bold text-gray-400">Included</span>
+            </label>
+            <label class="size-option flex items-center justify-between gap-3 cursor-pointer select-none border border-gray-200 rounded-2xl px-4 py-3 transition-all hover:border-gray-300 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <span class="flex items-center gap-3">
+                <input type="radio" name="size" value="Double Patty" data-price="250" />
+                <span class="text-sm font-semibold text-navy">Double Patty</span>
+              </span>
+              <span class="text-xs font-bold text-primary">+Rs. 250</span>
+            </label>
+            <label class="size-option flex items-center justify-between gap-3 cursor-pointer select-none border border-gray-200 rounded-2xl px-4 py-3 transition-all hover:border-gray-300 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <span class="flex items-center gap-3">
+                <input type="radio" name="size" value="Monster Triple" data-price="400" />
+                <span class="text-sm font-semibold text-navy">Monster Triple</span>
+              </span>
+              <span class="text-xs font-bold text-primary">+Rs. 400</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- ─────────── Section B: add-ons ─────────── -->
+        <fieldset class="border border-gray-200 rounded-3xl p-5 mb-4 transition-shadow hover:shadow-sm">
+          <legend class="sr-only">Choose toppings and add-ons</legend>
+          <h2 class="text-sm font-bold text-navy mb-3">Choose Toppings &amp; Add-ons</h2>
+          <div class="space-y-2">
+            <label class="addon-option flex items-center justify-between gap-3 cursor-pointer select-none border border-gray-200 rounded-2xl px-4 py-3 transition-all hover:border-gray-300 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <span class="flex items-center gap-3">
+                <input type="checkbox" name="addons" value="Extra Cheddar Cheese" data-price="150"
+                  class="w-4 h-4 accent-[#FC8A06]" />
+                <span class="text-sm font-semibold text-navy">Extra Cheddar Cheese</span>
+              </span>
+              <span class="text-xs font-bold text-primary">+Rs. 150</span>
+            </label>
+            <label class="addon-option flex items-center justify-between gap-3 cursor-pointer select-none border border-gray-200 rounded-2xl px-4 py-3 transition-all hover:border-gray-300 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <span class="flex items-center gap-3">
+                <input type="checkbox" name="addons" value="Crispy Bacon" data-price="200"
+                  class="w-4 h-4 accent-[#FC8A06]" />
+                <span class="text-sm font-semibold text-navy">Crispy Bacon</span>
+              </span>
+              <span class="text-xs font-bold text-primary">+Rs. 200</span>
+            </label>
+            <label class="addon-option flex items-center justify-between gap-3 cursor-pointer select-none border border-gray-200 rounded-2xl px-4 py-3 transition-all hover:border-gray-300 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <span class="flex items-center gap-3">
+                <input type="checkbox" name="addons" value="Jalapenos" data-price="100"
+                  class="w-4 h-4 accent-[#FC8A06]" />
+                <span class="text-sm font-semibold text-navy">Jalapenos</span>
+              </span>
+              <span class="text-xs font-bold text-primary">+Rs. 100</span>
+            </label>
+            <label class="addon-option flex items-center justify-between gap-3 cursor-pointer select-none border border-gray-200 rounded-2xl px-4 py-3 transition-all hover:border-gray-300 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <span class="flex items-center gap-3">
+                <input type="checkbox" name="addons" value="Garlic Mayo Dip" data-price="150"
+                  class="w-4 h-4 accent-[#FC8A06]" />
+                <span class="text-sm font-semibold text-navy">Garlic Mayo Dip</span>
+              </span>
+              <span class="text-xs font-bold text-primary">+Rs. 150</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- ─────────── Section C: instructions ─────────── -->
+        <fieldset class="border border-gray-200 rounded-3xl p-5 mb-2 transition-shadow hover:shadow-sm">
+          <legend class="sr-only">Special instructions</legend>
+          <label for="instructions" class="block text-sm font-bold text-navy mb-3">Special Instructions</label>
+          <textarea id="instructions" name="instructions" rows="3" maxlength="200"
+            placeholder="No onions please, extra napkins"
+            class="w-full bg-light-gray border border-gray-200 rounded-2xl px-4 py-3 text-sm text-navy outline-none placeholder-gray-400 focus:border-primary transition-colors resize-y"></textarea>
+          <p class="text-[11px] text-gray-400 mt-1.5">The kitchen will do its best to match this request.</p>
+        </fieldset>
+      </div>
+    </div>
+
+    <!-- Spacer so the fixed action bar never covers the footer -->
+    <div class="h-28" aria-hidden="true"></div>
+
+    <!-- ============================================================
+         COMPLETE YOUR MEAL
+         ============================================================ -->
+    <section class="border-t border-gray-200 pt-10">
+      <h2 class="text-2xl font-black text-navy mb-2">Complete Your Meal</h2>
+      <p class="text-sm text-gray-500 mb-6">Toss these on your order — they pair perfectly with a burger.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+
+        <article class="meal-card bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <img src="https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&h=240&fit=crop&q=80"
+            alt="French Fries" width="400" height="240" loading="lazy"
+            class="w-full h-40 object-cover" />
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-navy truncate">French Fries</h3>
+              <p class="text-primary font-black text-sm tabular-nums">Rs. 650</p>
+            </div>
+            <button type="button" data-quick-add="French Fries" data-price="650"
+              class="shrink-0 inline-flex items-center gap-1 bg-navy hover:bg-primary text-white text-xs font-bold px-3.5 py-2 rounded-full transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg>
+              Add
+            </button>
+          </div>
+        </article>
+
+        <article class="meal-card bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <img src="https://images.unsplash.com/photo-1629203849820-fdd70d49c38e?w=400&h=240&fit=crop&q=80"
+            alt="Cold Coca-Cola" width="400" height="240" loading="lazy"
+            class="w-full h-40 object-cover" />
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-navy truncate">Cold Coca-Cola</h3>
+              <p class="text-primary font-black text-sm tabular-nums">Rs. 350</p>
+            </div>
+            <button type="button" data-quick-add="Cold Coca-Cola" data-price="350"
+              class="shrink-0 inline-flex items-center gap-1 bg-navy hover:bg-primary text-white text-xs font-bold px-3.5 py-2 rounded-full transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg>
+              Add
+            </button>
+          </div>
+        </article>
+
+        <article class="meal-card bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <img src="https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=400&h=240&fit=crop&q=80"
+            alt="Chocolate Lava Cake" width="400" height="240" loading="lazy"
+            class="w-full h-40 object-cover" />
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-navy truncate">Chocolate Lava Cake</h3>
+              <p class="text-primary font-black text-sm tabular-nums">Rs. 850</p>
+            </div>
+            <button type="button" data-quick-add="Chocolate Lava Cake" data-price="850"
+              class="shrink-0 inline-flex items-center gap-1 bg-navy hover:bg-primary text-white text-xs font-bold px-3.5 py-2 rounded-full transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 5v14M5 12h14"/></svg>
+              Add
+            </button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       STICKY ADD-TO-ORDER BAR
+       ============================================================ -->
+  <div class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-8px_30px_rgba(3,8,29,0.08)]">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-5">
+
+      <!-- Quantity -->
+      <div class="flex items-center justify-between sm:justify-start gap-3">
+        <span class="text-xs font-bold text-gray-500 uppercase tracking-wide">Qty</span>
+        <div class="flex items-center gap-1">
+          <button type="button" id="qty-minus" aria-label="Decrease quantity"
+            class="w-9 h-9 rounded-full border border-gray-200 text-navy font-bold text-lg flex items-center justify-center hover:bg-light-gray transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+            −
+          </button>
+          <span id="qty-value" class="w-9 text-center text-sm font-black text-navy tabular-nums" aria-live="polite">1</span>
+          <button type="button" id="qty-plus" aria-label="Increase quantity"
+            class="w-9 h-9 rounded-full border border-gray-200 text-navy font-bold text-lg flex items-center justify-center hover:bg-light-gray transition-colors">
+            +
+          </button>
+        </div>
+      </div>
+
+      <!-- Live total -->
+      <div class="sm:ml-auto sm:text-right">
+        <p class="text-[11px] text-gray-500 font-semibold uppercase tracking-wide">Total</p>
+        <p id="live-total" class="text-2xl font-black text-navy tabular-nums leading-tight">Rs. 1,950</p>
+      </div>
+
+      <!-- CTA -->
+      <button type="button" id="add-to-cart"
+        class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-black px-6 py-3.5 rounded-2xl shadow-lg transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 4 2 0 014 0z"/></svg>
+        <span id="add-to-cart-label">Add to Cart - Rs. 1,950</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Add-to-basket toast -->
+  <div id="product-toast"
+    class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-navy text-white text-xs font-bold px-4 py-3 rounded-full shadow-xl">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+    <span id="product-toast-text">Added to basket</span>
+  </div>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="bg-navy text-white pt-16 pb-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+        <!-- Brand col -->
+        <div class="lg:col-span-1">
+          <a href="index.html" class="flex items-center gap-1 text-white font-black text-2xl tracking-tight mb-4">
+            <span>Order</span><span class="text-primary text-3xl leading-none">.</span><span>uk</span>
+          </a>
+          <p class="text-gray-400 text-sm leading-relaxed mb-5">
+            Get the best restaurants delivered to your door in minutes. Fresh, fast, and affordable.
+          </p>
+          <!-- Newsletter -->
+          <p class="text-white font-semibold text-sm mb-2">Subscribe for deals</p>
+          <div class="flex items-center bg-white/10 rounded-full overflow-hidden border border-white/20">
+            <input type="email" placeholder="Your email address" class="h-11 bg-transparent text-white text-xs px-4 py-2.5 outline-none flex-1 placeholder-gray-500" />
+            <button class="h-11 bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 transition-colors">
+              Subscribe
+            </button>
+          </div>
+          <!-- App badges -->
+          <div class="flex items-center gap-2 mt-4 flex-wrap">
+            <a href="https://apple.com/app-store" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <span class="text-[10px] font-semibold">App Store</span>
+            </a>
+            <a href="https://play.google.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg px-3 py-1.5 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M3.18 23.76c.3.17.64.24.99.2l12.25-12.25-2.83-2.83L3.18 23.76zm16.4-12.37l-2.44-1.41-3.16 3.16 3.16 3.16 2.47-1.43c.7-.4.7-1.08-.03-1.48zM2.16 1.04C2.06 1.27 2 1.53 2 1.84v20.33c0 .31.06.57.17.79l.08.07 11.38-11.38v-.27L2.24.96l-.08.08zm10.47 9.67L3.18.24c-.35-.04-.69.03-.99.2l10.41 10.4-.97-.13z"/></svg>
+              <span class="text-[10px] font-semibold">Google Play</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Get to know us -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Get to Know Us</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">About Order.uk</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Careers</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Press & News</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Blog</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Investor Relations</a></li>
+          </ul>
+        </div>
+
+        <!-- Legal Pages -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Legal Pages</h4>
+          <ul class="space-y-2.5">
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Terms & Conditions</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Privacy Policy</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Cookie Policy</a></li>
+            <li><a href="legal.html#accessibility" class="text-gray-400 text-sm hover:text-primary transition-colors">Accessibility</a></li>
+            <li><a href="legal.html#modern-slavery" class="text-gray-400 text-sm hover:text-primary transition-colors">Modern Slavery Act</a></li>
+          </ul>
+        </div>
+
+        <!-- Important Links -->
+        <div>
+          <h4 class="text-white font-bold text-sm mb-4">Important Links</h4>
+          <ul class="space-y-2.5">
+            <li><a href="index.html#faq" class="text-gray-400 text-sm hover:text-primary transition-colors">Help Centre</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Partner with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Ride with us</a></li>
+            <li><a href="#" class="text-gray-400 text-sm hover:text-primary transition-colors">Gift Cards</a></li>
+            <li><a href="index.html#deals" class="text-gray-400 text-sm hover:text-primary transition-colors">Promo Codes</a></li>
+          </ul>
+          <!-- Social icons -->
+          <div class="flex items-center gap-3 mt-5">
+            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
+            </a>
+            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
+            </a>
+            <a href="https://snapchat.com" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" class="w-8 h-8 bg-white/10 hover:bg-primary rounded-full flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.518.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="text-gray-500 text-xs">© 2024 Order.uk. All rights reserved.</p>
+        <div class="flex items-center gap-4">
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Privacy Policy</a>
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Terms of Service</a>
+          <a href="#" class="text-gray-500 text-xs hover:text-primary transition-colors">Cookies</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+<script src="script.js"></script>
+<script src="auth.js"></script>
+<script src="catalog.js"></script>
+<script src="api.js"></script>
+<script src="sync.js"></script>
+<script src="settings.js"></script>
+
+  <!-- ============================================================
+       PRODUCT PAGE BEHAVIOUR
+       ============================================================ -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      const BASE_PRICE = 1950;   // Rs. 1,950 - matches the struck-through Rs. 2,450 / "Save Rs. 500"
+      const MAX_QTY = 20;
+
+      const money = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-US');
+
+      const mainImage  = document.getElementById('main-image');
+      const qtyValue   = document.getElementById('qty-value');
+      const qtyMinus   = document.getElementById('qty-minus');
+      const qtyPlus    = document.getElementById('qty-plus');
+      const liveTotal  = document.getElementById('live-total');
+      const unitPriceEl= document.getElementById('unit-price');
+      const cartBtn    = document.getElementById('add-to-cart');
+      const cartLabel  = document.getElementById('add-to-cart-label');
+      const toast      = document.getElementById('product-toast');
+      const toastText  = document.getElementById('product-toast-text');
+
+      let quantity = 1;
+      let toastTimer = null;
+
+      /* ---- Price maths ---- */
+      const selectedSize = () =>
+        document.querySelector('input[name="size"]:checked');
+
+      const selectedAddons = () =>
+        Array.from(document.querySelectorAll('input[name="addons"]:checked'));
+
+      /** Price of one burger, ignoring quantity. */
+      const unitPrice = () => {
+        const size = selectedSize();
+        const sizeExtra = size ? Number(size.dataset.price) : 0;
+        const addonsExtra = selectedAddons().reduce((sum, el) => sum + Number(el.dataset.price), 0);
+        return BASE_PRICE + sizeExtra + addonsExtra;
+      };
+
+      const render = () => {
+        const unit = unitPrice();
+        liveTotal.textContent = money(unit * quantity);
+        cartLabel.textContent = 'Add to Cart - ' + money(unit * quantity);
+        /* the per-unit figure only moves when an option changes, not on qty */
+        if (unitPriceEl) unitPriceEl.textContent = money(unit);
+        qtyValue.textContent = String(quantity);
+        qtyMinus.disabled = quantity <= 1;
+        qtyPlus.disabled = quantity >= MAX_QTY;
+      };
+
+      /* ---- Quantity ---- */
+      qtyMinus.addEventListener('click', () => {
+        quantity = Math.max(1, quantity - 1);
+        render();
+      });
+
+      qtyPlus.addEventListener('click', () => {
+        quantity = Math.min(MAX_QTY, quantity + 1);
+        render();
+      });
+
+      /* ---- Size + add-ons ---- */
+      document.querySelectorAll('input[name="size"]').forEach((input) => {
+        input.addEventListener('change', render);
+      });
+
+      document.querySelectorAll('input[name="addons"]').forEach((input) => {
+        input.addEventListener('change', render);
+      });
+
+      /* ---- Gallery ---- */
+      const setActiveThumb = (btn) => {
+        document.querySelectorAll('.thumb-btn').forEach((b) => {
+          b.classList.remove('ring-primary', 'ring-offset-2');
+          b.classList.add('ring-transparent');
+          b.removeAttribute('aria-current');
+        });
+        btn.classList.remove('ring-transparent');
+        btn.classList.add('ring-primary', 'ring-offset-2');
+        btn.setAttribute('aria-current', 'true');
+      };
+
+      document.querySelectorAll('.thumb-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const src = btn.querySelector('img').src;
+          if (!mainImage || src === mainImage.src) return;
+          mainImage.style.opacity = '0';
+          const img = new Image();
+          img.onload = () => {
+            mainImage.src = src;
+            mainImage.style.opacity = '1';
+          };
+          img.src = src;
+          setActiveThumb(btn);
+        });
+      });
+
+      /* ---- Toast ---- */
+      const showToast = (message) => {
+        toastText.textContent = message;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2400);
+      };
+
+      /* ---- Add to cart ---- */
+      cartBtn.addEventListener('click', () => {
+        const size = selectedSize();
+        const addons = selectedAddons();
+        const notes = document.getElementById('instructions');
+        const note = notes && notes.value.trim();
+
+        const parts = [`${quantity} × Royal Double Beef Burger`];
+        if (size) parts.push(size.value);
+        if (addons.length) parts.push(`+ ${addons.length} add-on${addons.length > 1 ? 's' : ''}`);
+        if (note) parts.push('note added');
+
+        if (window.OrderUKCart) {
+          const chosenAddons = selectedAddons();
+          const sizeLabel = size ? size.value : 'Regular';
+          /* name the add-ons rather than counting them, so the basket line
+             says what is actually in it */
+          const addonNames = chosenAddons.map(a => a.value);
+          const addonLabel = addonNames.length ? '+ ' + addonNames.join(', ') : '';
+          window.OrderUKCart.add({
+            title: 'Royal Double Beef Burger',
+            size: [sizeLabel, addonLabel].filter(Boolean).join(' · '),
+            price: unitPrice(),
+            quantity: quantity,
+            image: mainImage ? mainImage.src : ''
+          });
+        }
+        showToast(`${parts.join(' \u00b7 ')} \u2014 ${money(unitPrice() * quantity)}`);
+      });
+
+      /* ---- Related items quick add ---- */
+      document.querySelectorAll('[data-quick-add]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (window.OrderUKCart) {
+            window.OrderUKCart.add({
+              title: btn.dataset.quickAdd,
+              size: '',
+              price: Number(btn.dataset.price),
+              quantity: 1,
+              image: ''
+            });
+          }
+          showToast(`${btn.dataset.quickAdd} added \u2014 ${money(Number(btn.dataset.price))}`);
+        });
+      });
+
+      /* ---- Keep "Restaurants" highlighted ----
+         script.js re-evaluates .nav-link active state on every scroll against
+         its own list of section ids, none of which exist on this page, so it
+         strips the active pill as soon as the user scrolls. Re-apply it. */
+      const restaurantsLink = document.querySelector('.nav-link[href="restaurant.html"]');
+      if (restaurantsLink) {
+        const markRestaurantsActive = () => {
+          document.querySelectorAll('.nav-link').forEach((link) => {
+            link.classList.remove('active', 'bg-primary', 'text-white');
+            link.classList.add('text-gray-300');
+          });
+          restaurantsLink.classList.remove('text-gray-300');
+          restaurantsLink.classList.add('active', 'bg-primary', 'text-white');
+        };
+        window.addEventListener('scroll', markRestaurantsActive, { passive: true });
+      }
+
+      /* ---- Dynamic product gallery: renders thumbnails from the API gallery[] ----
+       Prefer the `gallery` field (3 distinct angle shots), fall back to `images`
+       (the primary product list), then to a curated Unsplash set so the page
+       never ships an empty gallery when the API is offline. */
+      function renderGallery(gallery, images) {
+        var thumbs = document.getElementById('gallery-thumbs');
+        var main = document.getElementById('main-image');
+        if (!thumbs) return;
+
+        var list = (gallery && gallery.length)
+          ? gallery
+          : ((images && images.length) ? images : [
+            'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&h=800&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=800&h=800&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=800&h=800&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=800&h=800&fit=crop&q=80',
+          ]);
+
+        thumbs.innerHTML = list.map(function (src, i) {
+          var active = i === 0 ? 'ring-2 ring-primary ring-offset-2' : 'ring-2 ring-transparent';
+          return '<button type="button" data-thumb'
+            + ' class="thumb-btn aspect-square rounded-2xl overflow-hidden ' + active + ' transition-all hover:opacity-90"'
+            + ' aria-label="View image ' + (i + 1) + '"' + (i === 0 ? ' aria-current="true"' : '') + '>'
+            + '<img src="' + src + '" alt="" class="w-full h-full object-cover" loading="lazy" />'
+            + '</button>';
+        }).join('');
+
+        if (main) {
+          main.src = list[0];
+          main.alt = '';
+        }
+
+        thumbs.querySelectorAll('[data-thumb]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var img = btn.querySelector('img');
+            if (!img) return;
+            if (main) { main.src = img.src; main.alt = img.alt; }
+            thumbs.querySelectorAll('[data-thumb]').forEach(function (b) {
+              b.classList.remove('ring-2', 'ring-primary', 'ring-offset-2');
+              b.classList.add('ring-2', 'ring-transparent');
+              b.removeAttribute('aria-current');
+            });
+            btn.classList.remove('ring-transparent');
+            btn.classList.add('ring-2', 'ring-primary', 'ring-offset-2');
+            btn.setAttribute('aria-current', 'true');
+          });
+        });
+      }
+
+      /* ---- Fetch the live product from the API and re-render ---- */
+      function loadProduct() {
+        var api = window.OrderUKApi;
+        if (!api) { renderGallery(); return; }
+
+        var slug = (location.pathname.split('/').pop() || '').replace('.html', '')
+          || 'classic-smash-burger';
+        api.getProduct(slug)
+          .then(function (data) {
+            if (data && data.gallery) renderGallery(data.gallery, data.images);
+            else if (data && data.images) renderGallery(null, data.images);
+            else renderGallery();
+          })
+          .catch(function () { renderGallery(); });
+      }
+
+      render();
+      loadProduct();
+</body>
+</html>

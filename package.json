@@ -1,0 +1,30 @@
+{
+  "name": "orderuk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Order.uk — a full-stack food delivery storefront: vanilla JS front end, Express + MongoDB API",
+  "scripts": {
+    "install:all": "cd server && npm install",
+    "dev": "cd server && npm run dev",
+    "dev:web": "npx --yes serve . -l 5500",
+    "start": "cd server && npm start",
+    "seed": "cd server && npm run seed",
+    "seed:fresh": "cd server && npm run seed:fresh",
+    "test": "cd server && npm run test:all",
+    "test:smoke": "cd server && npm run test",
+    "test:e2e": "cd server && npm run test:e2e",
+    "test:integration": "cd server && npm run test:integration"
+  },
+  "keywords": [
+    "express",
+    "mongodb",
+    "vanilla-js",
+    "tailwind",
+    "food-delivery",
+    "orderuk"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

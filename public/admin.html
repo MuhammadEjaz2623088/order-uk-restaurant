@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="orderuk-api" content="http://localhost:5000" />
+  <title>Order.uk Admin</title>
+  <script src="https://kit.fontawesome.com/6f0c5a5d8e.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            wp_dark: '#1d2327',
+            wp_dark_alt: '#2c3338',
+            wp_sidebar_active: '#2271b1',
+            wp_red: '#d63638',
+            wp_light: '#f0f0f1',
+            wp_content: '#f6f7f7',
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { background: #f6f7f7; }
+    .wp-admin-bar { background: #1d2327; }
+    .wp-sidebar { background: #1d2327; }
+    .wp-sidebar-item:hover { background: #2c3338; }
+    .wp-sidebar-item.active { background: #2271b1; }
+    .wp-card { background: #fff; border: 1px solid #ccd0d4; border-radius: 4px; }
+    .wp-button {
+      background: #2271b1; color: #fff; border: 1px solid #2271b1;
+      padding: 6px 14px; border-radius: 2px; font-weight: 600;
+    }
+    .wp-button:hover { background: #135e9e; border-color: #135e9e; }
+    .wp-tag { display: inline-block; padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 600; }
+    .wp-tag-blue { background: #cce0f0; color: #2271b1; }
+    .wp-tag-green { background: #c2e0c2; color: #2a7d2a; }
+    .wp-tag-orange { background: #ffe6c2; color: #a04a00; }
+    .wp-tag-red { background: #f8d8d8; color: #b32424; }
+    .wp-tag-gray { background: #e0e0e0; color: #555; }
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #ccc; border-top-color: #2271b1; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .wp-notice { padding: 12px 16px; margin-bottom: 16px; border-left: 4px solid #2271b1; background: #f0f8ff; }
+    .wp-notice-error { border-left-color: #d63638; background: #fee8e8; }
+  </style>
+</head>
+<body class="font-sans">
+
+  <!-- ===== LOGIN OVERLAY ===== -->
+  <div id="login-overlay" class="fixed inset-0 bg-[#1d2327] z-50 flex items-center justify-center">
+    <div class="wp-card w-full max-w-md p-8">
+      <div class="text-center mb-6">
+        <span class="text-3xl font-black text-[#2271b1]">Order<span class="text-white">.uk</span></span>
+        <p class="text-gray-600 mt-2">Admin Dashboard</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Email</label>
+          <input type="email" id="login-email" class="w-full px-3 py-2 border border-gray-300 rounded" required />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Password</label>
+          <input type="password" id="login-password" class="w-full px-3 py-2 border border-gray-300 rounded" required />
+        </div>
+        <button type="submit" class="wp-button w-full py-2">
+          <i class="fas fa-sign-in-alt mr-2"></i>Log In
+        </button>
+        <div id="login-error" class="hidden text-red-600 text-sm text-center"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== TOP ADMIN BAR ===== -->
+  <header class="wp-admin-bar text-white flex items-center justify-between px-4 h-12 text-sm">
+    <div class="flex items-center gap-4">
+      <a href="#" class="font-black text-lg"><span class="text-[#2271b1]">Order</span>.uk Admin</a>
+      <a href="#" id="wp-quick-new" class="hover:text-[#2271b1] transition-colors">
+        <i class="fas fa-plus mr-1"></i> + New Item
+      </a>
+    </div>
+    <div class="flex items-center gap-4">
+      <span class="hidden sm:inline">Howdy, <strong id="admin-user-name">Admin</strong></span>
+      <img id="admin-avatar" src="https://ui-avatars.com/api/?background=2271b1&color=fff&name=Admin" alt="Admin" class="w-6 h-6 rounded-full" />
+      <button id="wp-logout" class="hover:text-[#d63638] transition-colors">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <div class="flex h-[calc(100vh-48px)]">
+
+    <!-- ===== LEFT SIDEBAR ===== -->
+    <nav class="wp-sidebar text-white w-64 flex flex-col overflow-y-auto">
+      <ul class="py-2">
+        <li>
+          <a href="#" data-tab="dashboard" class="wp-sidebar-item active flex items-center gap-3 px-4 py-3 hover:text-white transition-colors">
+            <i class="fas fa-tachometer-alt w-5"></i>
+            <span>Dashboard</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-tab="items" class="wp-sidebar-item flex items-center gap-3 px-4 py-3 hover:text-white transition-colors">
+            <i class="fas fa-utensils w-5"></i>
+            <span>Food Items</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-tab="categories" class="wp-sidebar-item flex items-center gap-3 px-4 py-3 hover:text-white transition-colors">
+            <i class="fas fa-folder-open w-5"></i>
+            <span>Categories</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-tab="orders" class="wp-sidebar-item flex items-center gap-3 px-4 py-3 hover:text-white transition-colors">
+            <i class="fas fa-receipt w-5"></i>
+            <span>Live Orders</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-tab="settings" class="wp-sidebar-item flex items-center gap-3 px-4 py-3 hover:text-white transition-colors">
+            <i class="fas fa-cog w-5"></i>
+            <span>Store Settings</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-tab="users" class="wp-sidebar-item flex items-center gap-3 px-4 py-3 hover:text-white transition-colors">
+            <i class="fas fa-users w-5"></i>
+            <span>Users</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- ===== CONTENT AREA ===== -->
+    <main class="wp-content flex-1 overflow-y-auto p-6" style="background: #f6f7f7;">
+
+      <!-- ===== DASHBOARD TAB ===== -->
+      <div id="tab-dashboard" class="wp-tab-content">
+
+        <h1 class="text-2xl font-bold text-[#1d2327] mb-6">Dashboard</h1>
+
+        <!-- At-a-glance KPIs -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <div class="wp-card p-4 text-center">
+            <div class="text-3xl font-black text-[#2271b1]" id="kpi-orders">0</div>
+            <div class="text-xs text-gray-500">Total Orders</div>
+          </div>
+          <div class="wp-card p-4 text-center">
+            <div class="text-3xl font-black text-[#2271b1]" id="kpi-revenue">Rs. 0</div>
+            <div class="text-xs text-gray-500">Total Revenue</div>
+          </div>
+          <div class="wp-card p-4 text-center">
+            <div class="text-3xl font-black text-[#2271b1]" id="kpi-items">0</div>
+            <div class="text-xs text-gray-500">Menu Items</div>
+          </div>
+          <div class="wp-card p-4 text-center">
+            <div class="text-3xl font-black text-[#2271b1]" id="kpi-pending">0</div>
+            <div class="text-xs text-gray-500">Pending Orders</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- Left Column -->
+          <div class="space-y-6">
+
+            <!-- At a Glance widget -->
+            <div class="wp-card p-5">
+              <h2 class="text-lg font-bold text-[#1d2327] mb-3">At a Glance</h2>
+              <table class="w-full text-sm">
+                <tbody>
+                  <tr class="border-b">
+                    <td class="py-2 font-medium">Total Orders</td>
+                    <td class="py-2 text-right" id="glance-orders">0</td>
+                  </tr>
+                  <tr class="border-b">
+                    <td class="py-2 font-medium">Pending</td>
+                    <td class="py-2 text-right text-[#d63638]" id="glance-pending">0</td>
+                  </tr>
+                  <tr class="border-b">
+                    <td class="py-2 font-medium">Total Revenue</td>
+                    <td class="py-2 text-right" id="glance-revenue">Rs. 0</td>
+                  </tr>
+                  <tr class="border-b">
+                    <td class="py-2 font-medium">Average Order</td>
+                    <td class="py-2 text-right" id="glance-aov">Rs. 0</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 font-medium">Menu Items</td>
+                    <td class="py-2 text-right" id="glance-items">0</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- System Status widget -->
+            <div class="wp-card p-5">
+              <h2 class="text-lg font-bold text-[#1d2327] mb-3">System Status</h2>
+              <table class="w-full text-sm">
+                <tbody>
+                  <tr class="border-b">
+                    <td class="py-2 font-medium">Database</td>
+                    <td class="py-2 text-right">
+                      <span class="wp-tag wp-tag-green" id="status-db">Connected</span>
+                    </td>
+                  </tr>
+                  <tr class="border-b">
+                    <td class="py-2 font-medium">API</td>
+                    <td class="py-2 text-right">
+                      <span class="wp-tag wp-tag-green" id="status-api">Online</span>
+                    </td>
+                  </tr>
+                  <tr class="border-b">
+                    <td class="py-2 font-medium">PHP / Node</td>
+                    <td class="py-2 text-right" id="status-node">—</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 font-medium">Cache</td>
+                    <td class="py-2 text-right" id="status-cache">Disabled</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+
+          <!-- Right Column -->
+          <div class="space-y-6">
+
+            <!-- Quick Add Food Item -->
+            <div class="wp-card p-5">
+              <h2 class="text-lg font-bold text-[#1d2327] mb-3">Quick Add Food Item</h2>
+              <form id="quick-add-form" class="space-y-3">
+                <div>
+                  <label class="block text-sm font-medium mb-1">Name</label>
+                  <input type="text" id="qa-name" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Category</label>
+                  <select id="qa-category" class="w-full px-3 py-2 border border-gray-300 rounded text-sm"></select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Price (Rs.)</label>
+                  <input type="number" id="qa-price" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" min="0" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium mb-1">Image URL</label>
+                  <input type="url" id="qa-image" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" placeholder="https://..." />
+                </div>
+                <div class="flex items-center gap-4">
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" id="qa-available" checked />
+                    <span class="text-sm">In Stock</span>
+                  </label>
+                  <label class="flex items-center gap-2">
+                    <input type="checkbox" id="qa-popular" />
+                    <span class="text-sm">Popular Tag</span>
+                  </label>
+                </div>
+                <button type="submit" class="wp-button w-full py-2 text-sm">
+                  <i class="fas fa-plus mr-1"></i> Add Item
+                </button>
+              </form>
+            </div>
+
+            <!-- Recent Orders Activity -->
+            <div class="wp-card p-5">
+              <h2 class="text-lg font-bold text-[#1d2327] mb-3">Recent Orders</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th class="px-3 py-2 text-left">#</th>
+                      <th class="px-3 py-2 text-left">Customer</th>
+                      <th class="px-3 py-2 text-right">Total</th>
+                      <th class="px-3 py-2 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-orders-body">
+                    <tr><td colspan="4" class="text-center py-4 text-gray-400">Loading…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== FOOD ITEMS TAB ===== -->
+      <div id="tab-items" class="wp-tab-content hidden">
+
+        <div class="flex items-center justify-between mb-6">
+          <h1 class="text-2xl font-bold text-[#1d2327]">Food Items</h1>
+          <button id="btn-add-item" class="wp-button py-2">
+            <i class="fas fa-plus mr-1"></i> Add New Item
+          </button>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="wp-card p-4 mb-4 flex gap-4 items-end">
+          <div class="flex-1">
+            <label class="block text-xs text-gray-500 mb-1">Search</label>
+            <input type="text" id="item-search" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" placeholder="Search items…" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Category</label>
+            <select id="item-category-filter" class="px-3 py-2 border border-gray-300 rounded text-sm">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-500 mb-1">Stock</label>
+            <select id="item-stock-filter" class="px-3 py-2 border border-gray-300 rounded text-sm">
+              <option value="">All</option>
+              <option value="true">In Stock</option>
+              <option value="false">Out of Stock</option>
+            </select>
+          </div>
+          <button id="btn-item-search" class="wp-button py-2">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+
+        <!-- Items table -->
+        <div class="wp-card overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b">
+              <tr>
+                <th class="px-4 py-3 text-left">#</th>
+                <th class="px-4 py-3 text-left">Image</th>
+                <th class="px-4 py-3 text-left">Title</th>
+                <th class="px-4 py-3 text-left">Category</th>
+                <th class="px-4 py-3 text-right">Price</th>
+                <th class="px-4 py-3 text-center">Stock</th>
+                <th class="px-4 py-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="items-table-body">
+              <tr><td colspan="7" class="text-center py-6 text-gray-400">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div id="items-pagination" class="flex justify-between items-center mt-4 text-sm">
+          <span id="items-info"></span>
+          <div class="flex gap-2" id="items-pages"></div>
+        </div>
+      </div>
+
+      <!-- ===== CATEGORIES TAB ===== -->
+      <div id="tab-categories" class="wp-tab-content hidden">
+
+        <div class="flex items-center justify-between mb-6">
+          <h1 class="text-2xl font-bold text-[#1d2327]">Categories</h1>
+          <button id="btn-add-category" class="wp-button py-2">
+            <i class="fas fa-plus mr-1"></i> Add New Category
+          </button>
+        </div>
+
+        <div class="wp-card overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b">
+              <tr>
+                <th class="px-4 py-3 text-left">#</th>
+                <th class="px-4 py-3 text-left">Name</th>
+                <th class="px-4 py-3 text-left">Slug</th>
+                <th class="px-4 py-3 text-center">Products</th>
+                <th class="px-4 py-3 text-center">Active</th>
+                <th class="px-4 py-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="categories-table-body">
+              <tr><td colspan="6" class="text-center py-6 text-gray-400">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== ORDERS TAB ===== -->
+      <div id="tab-orders" class="wp-tab-content hidden">
+
+        <div class="flex items-center justify-between mb-6">
+          <h1 class="text-2xl font-bold text-[#1d2327]">Live Orders</h1>
+          <button id="btn-refresh-orders" class="wp-button py-2">
+            <i class="fas fa-sync-alt"></i> Refresh
+          </button>
+        </div>
+
+        <div class="wp-card overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b">
+              <tr>
+                <th class="px-4 py-3 text-left">#</th>
+                <th class="px-4 py-3 text-left">Customer</th>
+                <th class="px-4 py-3 text-left">Items</th>
+                <th class="px-4 py-3 text-right">Total</th>
+                <th class="px-4 py-3 text-center">Date</th>
+                <th class="px-4 py-3 text-center">Status</th>
+                <th class="px-4 py-3 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table-body">
+              <tr><td colspan="7" class="text-center py-6 text-gray-400">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="orders-pagination" class="flex justify-between items-center mt-4 text-sm">
+          <span id="orders-info"></span>
+          <div class="flex gap-2" id="orders-pages"></div>
+        </div>
+      </div>
+
+      <!-- ===== SETTINGS TAB ===== -->
+      <div id="tab-settings" class="wp-tab-content hidden">
+
+        <div class="flex items-center justify-between mb-6">
+          <h1 class="text-2xl font-bold text-[#1d2327]">Store Settings</h1>
+        </div>
+
+        <form id="settings-form" class="wp-card p-6 space-y-6">
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Store Name</label>
+              <input type="text" id="set-site-name" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Tagline</label>
+              <input type="text" id="set-tagline" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Contact Phone</label>
+              <input type="tel" id="set-phone" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Support Email</label>
+              <input type="email" id="set-email" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Delivery Fee (Rs.)</label>
+              <input type="number" id="set-delivery-fee" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" min="0" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Minimum Order (Rs.)</label>
+              <input type="number" id="set-min-order" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" min="0" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Free Delivery Over (Rs.)</label>
+              <input type="number" id="set-free-delivery" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" min="0" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-[#1d2327] mb-1">Tax Rate (%)</label>
+              <input type="number" id="set-tax-rate" step="0.1" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" min="0" max="100" />
+              <span class="text-xs text-gray-500">e.g. 20 = 20%</span>
+            </div>
+          </div>
+
+          <div class="flex gap-4">
+            <label class="flex items-center gap-2">
+              <input type="checkbox" id="set-maintenance" />
+              <span class="text-sm font-medium">Maintenance Mode</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" id="set-pause" />
+              <span class="text-sm font-medium">Pause Ordering</span>
+            </label>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="wp-button py-2">
+              <i class="fas fa-save mr-1"></i> Save Settings
+            </button>
+          </div>
+
+          <div id="settings-save-msg" class="hidden wp-notice wp-notice-error"></div>
+        </form>
+      </div>
+
+      <!-- ===== USERS TAB ===== -->
+      <div id="tab-users" class="wp-tab-content hidden">
+        <h1 class="text-2xl font-bold text-[#1d2327] mb-6">Users</h1>
+        <div class="wp-card">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b">
+                <tr>
+                  <th class="px-4 py-3 text-left">#</th>
+                  <th class="px-4 py-3 text-left">Name</th>
+                  <th class="px-4 py-3 text-left">Email</th>
+                  <th class="px-4 py-3 text-left">Role</th>
+                  <th class="px-4 py-3 text-center">Active</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <tr><td colspan="5" class="text-center py-6 text-gray-400">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ===== ITEM MODAL ===== -->
+  <div id="item-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-lg w-full max-w-2xl mx-4 p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="item-modal-title" class="text-xl font-bold">Add New Item</h2>
+        <button id="item-modal-close" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="item-form" class="space-y-4">
+        <input type="hidden" id="item-id" />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Name</label>
+            <input type="text" id="item-name" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Category</label>
+            <select id="item-category" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" required></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Price (Rs.)</label>
+            <input type="number" id="item-price" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" min="0" required />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Image URL</label>
+            <input type="url" id="item-image" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" placeholder="https://..." />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium mb-1">Description</label>
+            <textarea id="item-description" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded text-sm"></textarea>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <label class="flex items-center gap-2">
+            <input type="checkbox" id="item-in-stock" checked />
+            <span class="text-sm">In Stock</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" id="item-popular" />
+            <span class="text-sm">Popular Tag</span>
+          </label>
+        </div>
+        <div class="flex justify-end gap-3">
+          <button type="button" id="item-modal-close-btn" class="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded">Cancel</button>
+          <button type="submit" class="wp-button py-2">
+            <i class="fas fa-save mr-1"></i> Save Item
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== CATEGORY MODAL ===== -->
+  <div id="category-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-lg w-full max-w-md mx-4 p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="category-modal-title" class="text-xl font-bold">Add New Category</h2>
+        <button id="category-modal-close" class="text-gray-500 hover:text-gray-700">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="category-form" class="space-y-4">
+        <input type="hidden" id="category-id" />
+        <div>
+          <label class="block text-sm font-medium mb-1">Name</label>
+          <input type="text" id="category-name" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" required />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Description</label>
+          <textarea id="category-description" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Image URL</label>
+          <input type="url" id="category-image" class="w-full px-3 py-2 border border-gray-300 rounded text-sm" placeholder="https://..." />
+        </div>
+        <div class="flex justify-end gap-3">
+          <button type="button" id="category-modal-close-btn" class="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded">Cancel</button>
+          <button type="submit" class="wp-button py-2">
+            <i class="fas fa-save mr-1"></i> Save Category
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════════════════
+       Order.uk Admin — WordPress Classic dashboard SPA
+       Vanilla JS, no framework. Talks to /api/admin/*.
+       ═══════════════════════════════════════════════════════════════════ */
+
+    (function () {
+      'use strict';
+
+      var API_BASE = (function () {
+        var meta = document.querySelector('meta[name="orderuk-api"]');
+        return (meta && meta.getAttribute('content')) || window.location.origin;
+      })();
+
+      var TOKEN_KEY = 'order_uk_admin_token';
+      var token = localStorage.getItem(TOKEN_KEY) || '';
+      var adminUser = JSON.parse(localStorage.getItem('order_uk_admin_user') || '{}');
+
+      /* ── API helper ── */
+      function api(path, options) {
+        var opts = options || {};
+        var url = path.charAt(0) === 'http' ? path : API_BASE + path;
+        var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+        if (token) headers.Authorization = 'Bearer ' + token;
+
+        return fetch(url, {
+          method: opts.method || 'GET',
+          headers: headers,
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        })
+          .then(function (res) {
+            return res.json().then(function (b) {
+              /* An expired or invalid session on an admin call drops the user
+                 back to the login screen instead of failing silently. */
+              if (res.status === 401 && token && path !== '/api/auth/login' && path !== '/api/auth/me') {
+                clearSession();
+                showLogin();
+              }
+              return { ok: res.ok, status: res.status, data: b };
+            });
+          })
+          .catch(function (err) { return { ok: false, status: 0, error: err.message }; });
+      }
+
+      /* ── Auth ── */
+      var loginOverlay = document.getElementById('login-overlay');
+      var loginForm = document.getElementById('login-form');
+      var loginError = document.getElementById('login-error');
+
+      function showLogin() {
+        loginOverlay.classList.remove('hidden');
+        loginOverlay.classList.add('flex');
+      }
+
+      function hideLogin() {
+        loginOverlay.classList.remove('flex');
+        loginOverlay.classList.add('hidden');
+      }
+
+      function setUserProfile(user) {
+        adminUser = user;
+        localStorage.setItem('order_uk_admin_user', JSON.stringify(user));
+        var nameEl = document.getElementById('admin-user-name');
+        if (nameEl) nameEl.textContent = user.name || 'Admin';
+        var avatarEl = document.getElementById('admin-avatar');
+        if (avatarEl) {
+          avatarEl.src = user.avatar || 'https://ui-avatars.com/api/?background=2271b1&color=fff&name=' + encodeURIComponent(user.name || 'Admin');
+        }
+      }
+
+      function clearSession() {
+        token = '';
+        adminUser = {};
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem('order_uk_admin_user');
+      }
+
+      /* Runs once a session is confirmed good: populate the chrome and load the
+         default (Dashboard) tab, which is otherwise only filled on tab click. */
+      function afterLogin() {
+        hideLogin();
+        loadCategoryOptions('qa-category');
+        loadCategoryFilter('item-category-filter');
+        catSelect.load();
+        loadDashboard();
+      }
+
+      function initAuth() {
+        if (!token) {
+          showLogin();
+          return;
+        }
+        /* Don't trust a cached profile blindly — confirm the token is still
+           valid and the account is still active before revealing the console. */
+        api('/api/auth/me').then(function (res) {
+          var me = res.data && res.data.data && res.data.data.user;
+          if (res.ok && me) {
+            setUserProfile(me);
+            afterLogin();
+          } else {
+            clearSession();
+            showLogin();
+          }
+        });
+      }
+
+      if (loginForm) {
+        loginForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var email = document.getElementById('login-email').value;
+          var password = document.getElementById('login-password').value;
+          loginError.classList.add('hidden');
+          loginError.textContent = '';
+
+          api('/api/auth/login', { method: 'POST', body: { email: email, password: password } })
+            .then(function (res) {
+              /* Backend shape: { success, data: { user, token } }. */
+              var payload = (res.data && res.data.data) || {};
+              if (res.ok && payload.token) {
+                token = payload.token;
+                localStorage.setItem(TOKEN_KEY, token);
+                setUserProfile(payload.user || { name: email.split('@')[0] });
+                afterLogin();
+              } else {
+                loginError.textContent = (res.data && res.data.message) || 'Login failed. Check credentials.';
+                loginError.classList.remove('hidden');
+              }
+            });
+        });
+      }
+
+      document.getElementById('wp-logout').addEventListener('click', function (e) {
+        e.preventDefault();
+        api('/api/auth/logout', { method: 'POST' });
+        clearSession();
+        showLogin();
+      });
+
+      /* ── Tab switching ── */
+      var tabs = document.querySelectorAll('[data-tab]');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function (e) {
+          e.preventDefault();
+          var target = this.getAttribute('data-tab');
+
+          document.querySelectorAll('.wp-tab-content').forEach(function (c) {
+            c.classList.add('hidden');
+          });
+          tabs.forEach(function (t) {
+            t.classList.remove('active');
+            t.classList.add('text-gray-300');
+          });
+
+          document.getElementById('tab-' + target).classList.remove('hidden');
+          this.classList.add('active');
+          this.classList.remove('text-gray-300');
+
+          switch (target) {
+            case 'dashboard': loadDashboard(); break;
+            case 'items': loadItems(1); break;
+            case 'categories': loadCategories(); break;
+            case 'orders': loadOrders(1); break;
+            case 'settings': loadSettings(); break;
+            case 'users': loadUsers(); break;
+          }
+        });
+      });
+
+      /* ── Quick action: + New Item ── */
+      document.getElementById('wp-quick-new').addEventListener('click', function (e) {
+        e.preventDefault();
+        document.querySelector('[data-tab="items"]').click();
+        openItemModal(null);
+      });
+
+      /* ── Utility ── */
+      function fmtMoney(n) {
+        var num = Number(n) || 0;
+        return 'Rs. ' + Math.round(num).toLocaleString('en-US');
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      /* ═══════════════════════════════════════════════════════════════════
+         DASHBOARD
+         ═══════════════════════════════════════════════════════════════════ */
+
+      function loadDashboard() {
+        api('/api/admin/stats').then(function (res) {
+          if (!res.ok) return;
+          var d = res.data.data;
+          var k = d.kpis || {};
+
+          document.getElementById('kpi-orders').textContent = k.totalOrders || 0;
+          document.getElementById('kpi-revenue').textContent = fmtMoney(k.revenue);
+          document.getElementById('kpi-items').textContent = k.products || 0;
+          document.getElementById('kpi-pending').textContent = k.pendingOrders || 0;
+
+          document.getElementById('glance-orders').textContent = k.totalOrders || 0;
+          document.getElementById('glance-pending').textContent = k.pendingOrders || 0;
+          document.getElementById('glance-revenue').textContent = fmtMoney(k.revenue);
+          document.getElementById('glance-aov').textContent = fmtMoney(k.averageOrderValue);
+          document.getElementById('glance-items').textContent = k.products || 0;
+
+          document.getElementById('status-node').textContent = 'Online';
+
+          /* Recent orders */
+          api('/api/admin/orders?limit=5').then(function (r) {
+            if (r.ok) renderRecentOrders(r.data.data);
+          });
+        });
+      }
+
+      function renderRecentOrders(orders) {
+        var tbody = document.getElementById('recent-orders-body');
+        if (!orders.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-400">No recent orders</td></tr>';
+          return;
+        }
+        tbody.innerHTML = orders.map(function (o) {
+          return '<tr class="border-b">' +
+            '<td class="px-3 py-2 font-mono text-xs">' + escapeHtml(o.number || o.orderNumber) + '</td>' +
+            '<td class="px-3 py-2">' + escapeHtml(o.customer || 'Guest') + '</td>' +
+            '<td class="px-3 py-2 text-right">' + fmtMoney(o.total) + '</td>' +
+            '<td class="px-3 py-2 text-center">' +
+              '<span class="wp-tag wp-tag-' + statusColor(o.status) + '">' + escapeHtml(o.status) + '</span>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function statusColor(status) {
+        if (['Delivered', 'Cancelled', 'Refunded'].includes(status)) return 'red';
+        if (['Out for Delivery'].includes(status)) return 'orange';
+        if (['Order Placed'].includes(status)) return 'blue';
+        return 'gray';
+      }
+
+      /* ═══════════════════════════════════════════════════════════════════
+         FOOD ITEMS
+         ═══════════════════════════════════════════════════════════════════ */
+
+      var itemsCurrentPage = 1;
+      var itemsFilter = { search: '', category: '', available: '' };
+
+      function loadItems(page) {
+        itemsCurrentPage = page || 1;
+        var params = new URLSearchParams({ page: itemsCurrentPage, limit: 25 });
+        if (itemsFilter.search) params.set('search', itemsFilter.search);
+        if (itemsFilter.category) params.set('category', itemsFilter.category);
+        if (itemsFilter.available) params.set('available', itemsFilter.available);
+
+        api('/api/admin/items?' + params.toString()).then(function (res) {
+          if (res.ok) {
+            renderItemsTable(res.data.data);
+            renderItemsPagination(res.data);
+          }
+        });
+      }
+
+      function renderItemsTable(items) {
+        var tbody = document.getElementById('items-table-body');
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-gray-400">No items found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = items.map(function (item) {
+          var img = item.image || (item.images && item.images[0]) || '';
+          var imgHtml = img
+            ? '<img src="' + escapeHtml(img) + '" alt="" class="w-10 h-10 object-cover rounded" />'
+            : '<div class="w-10 h-10 bg-gray-200 flex items-center justify-center text-gray-400">?</div>';
+
+          return '<tr class="border-b">' +
+            '<td class="px-4 py-3 text-xs text-gray-500">' + escapeHtml(String(item._id || '').slice(-6)) + '</td>' +
+            '<td class="px-4 py-3">' + imgHtml + '</td>' +
+            '<td class="px-4 py-3 font-medium">' + escapeHtml(item.name) + '</td>' +
+            '<td class="px-4 py-3">' + escapeHtml(item.categoryName || item.category) + '</td>' +
+            '<td class="px-4 py-3 text-right">' + fmtMoney(item.price) + '</td>' +
+            '<td class="px-4 py-3 text-center">' +
+              (item.isAvailable !== false
+                ? '<span class="wp-tag wp-tag-green">In Stock</span>'
+                : '<span class="wp-tag wp-tag-gray">Out</span>') +
+            '</td>' +
+            '<td class="px-4 py-3 text-center space-x-1">' +
+              '<button onclick="editItem(\'' + (item._id || '') + '\')" class="text-blue-600 hover:text-blue-800" title="Edit">' +
+                '<i class="fas fa-edit"></i></button>' +
+              '<button onclick="deleteItem(\'' + (item._id || '') + '\',\'' + escapeHtml(item.name) + '\')" class="text-red-600 hover:text-red-800" title="Delete">' +
+                '<i class="fas fa-trash"></i></button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function renderItemsPagination(res) {
+        var info = document.getElementById('items-info');
+        var pages = document.getElementById('items-pages');
+        info.textContent = 'Showing ' + res.count + ' of ' + res.total + ' items (page ' + res.page + ' of ' + res.pages + ')';
+
+        var html = '';
+        var start = Math.max(1, res.page - 2);
+        var end = Math.min(res.pages, res.page + 2);
+        for (var i = start; i <= end; i++) {
+          html += '<button onclick="loadItems(' + i + ')" class="px-3 py-1 text-sm ' +
+            (i === res.page ? 'bg-[#2271b1] text-white' : 'bg-gray-100 hover:bg-gray-200') +
+            '">' + i + '</button>';
+        }
+        pages.innerHTML = html;
+      }
+
+      /* Item modal */
+      var itemModal = document.getElementById('item-modal');
+
+      function openItemModal(id) {
+        var title = document.getElementById('item-modal-title');
+        document.getElementById('item-form').reset();
+        document.getElementById('item-id').value = '';
+
+        if (id) {
+          title.textContent = 'Edit Item';
+          api('/api/admin/items/' + id).then(function (res) {
+            if (!res.ok) return;
+            var item = res.data.data;
+             document.getElementById('item-id').value = item.id || item._id || '';
+            document.getElementById('item-name').value = item.name || '';
+            document.getElementById('item-price').value = item.price || '';
+            document.getElementById('item-description').value = item.description || '';
+            document.getElementById('item-image').value = item.image || (item.images && item.images[0]) || '';
+             document.getElementById('item-in-stock').checked =
+               item.active !== undefined ? item.active !== false : item.isAvailable !== false;
+             document.getElementById('item-popular').checked =
+               item.featured !== undefined ? item.featured === true : item.isPopular === true;
+            if (item.category) {
+              var opt = document.querySelector('#item-category option[value="' + escapeHtml(item.category) + '"]');
+              if (opt) opt.selected = true;
+              else catSelect.val(item.category);
+            }
+          });
+        } else {
+          title.textContent = 'Add New Item';
+          catSelect.load();
+          catSelect.val('');
+        }
+
+        itemModal.classList.remove('hidden');
+        itemModal.classList.add('flex');
+      }
+
+      function closeItemModal() {
+        itemModal.classList.remove('flex');
+        itemModal.classList.add('hidden');
+      }
+
+      function loadCategoryOptions(selectId) {
+        var el = document.getElementById(selectId);
+        if (!el) return;
+        api('/api/admin/categories?includeInactive=true').then(function (res) {
+          if (!res.ok) return;
+          el.innerHTML = res.data.data.map(function (c) {
+            return '<option value="' + escapeHtml(c.slug) + '">' + escapeHtml(c.name) + '</option>';
+          }).join('');
+        });
+      }
+
+      /* The items filter keeps an "All Categories" choice, so it can't reuse
+         loadCategoryOptions (which replaces the whole list). */
+      function loadCategoryFilter(selectId) {
+        var el = document.getElementById(selectId);
+        if (!el) return;
+        api('/api/admin/categories?includeInactive=true').then(function (res) {
+          if (!res.ok) return;
+          var current = el.value;
+          el.innerHTML = '<option value="">All Categories</option>' +
+            (res.data.data || []).map(function (c) {
+              return '<option value="' + escapeHtml(c.slug) + '">' + escapeHtml(c.name) + '</option>';
+            }).join('');
+          el.value = current;
+        });
+      }
+
+      var catSelect = {
+        el: document.getElementById('item-category'),
+        load: function () {
+          var self = this;
+          api('/api/admin/categories?includeInactive=true').then(function (res) {
+            if (!res.ok) return;
+            self.el.innerHTML = '<option value="">Select category</option>' +
+              res.data.data.map(function (c) {
+                return '<option value="' + escapeHtml(c.slug) + '">' + escapeHtml(c.name) + '</option>';
+              }).join('');
+          });
+        },
+        val: function (v) {
+          this.el.value = v || '';
+        },
+      };
+
+      document.getElementById('item-modal-close').addEventListener('click', closeItemModal);
+      document.getElementById('item-modal-close-btn').addEventListener('click', closeItemModal);
+
+      document.getElementById('item-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('item-id').value;
+        var payload = {
+          name: document.getElementById('item-name').value,
+          category: document.getElementById('item-category').value,
+          price: document.getElementById('item-price').value,
+          description: document.getElementById('item-description').value,
+          image: document.getElementById('item-image').value,
+          isAvailable: document.getElementById('item-in-stock').checked,
+          isPopular: document.getElementById('item-popular').checked,
+        };
+
+        if (id) {
+          api('/api/admin/items/' + id, { method: 'PUT', body: payload })
+            .then(function () { closeItemModal(); loadItems(itemsCurrentPage); });
+        } else {
+          api('/api/admin/items', { method: 'POST', body: payload })
+            .then(function () { closeItemModal(); loadItems(1); });
+        }
+      });
+
+      function editItem(id) { openItemModal(id); }
+
+      function deleteItem(id, name) {
+        if (!confirm('Delete "' + (name || 'this item') + '"? This cannot be undone.')) return;
+        api('/api/admin/items/' + id, { method: 'DELETE' })
+          .then(function (res) {
+            if (res.ok) loadItems(itemsCurrentPage);
+            else alert(res.data?.message || 'Could not delete item.');
+          });
+      }
+
+      /* Quick-add form on dashboard */
+      document.getElementById('quick-add-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var payload = {
+          name: document.getElementById('qa-name').value,
+          category: document.getElementById('qa-category').value,
+          price: document.getElementById('qa-price').value,
+          image: document.getElementById('qa-image').value,
+          isAvailable: document.getElementById('qa-available').checked,
+          isPopular: document.getElementById('qa-popular').checked,
+        };
+        if (!payload.name || !payload.category) { alert('Name and category are required.'); return; }
+
+        api('/api/admin/items', { method: 'POST', body: payload })
+          .then(function () { document.getElementById('quick-add-form').reset(); });
+      });
+
+      /* Filter bar events */
+      document.getElementById('btn-item-search').addEventListener('click', function () {
+        itemsFilter.search = document.getElementById('item-search').value;
+        itemsFilter.category = document.getElementById('item-category-filter').value;
+        itemsFilter.available = document.getElementById('item-stock-filter').value;
+        loadItems(1);
+      });
+
+      /* ═══════════════════════════════════════════════════════════════════
+         CATEGORIES
+         ═══════════════════════════════════════════════════════════════════ */
+
+      var categoriesCache = [];
+
+      function loadCategories() {
+        api('/api/admin/categories').then(function (res) {
+          if (res.ok) {
+            categoriesCache = res.data.data || [];
+            renderCategoriesTable(categoriesCache);
+          }
+        });
+      }
+
+      function renderCategoriesTable(categories) {
+        var tbody = document.getElementById('categories-table-body');
+        if (!categories.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-gray-400">No categories found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = categories.map(function (c) {
+          return '<tr class="border-b">' +
+            '<td class="px-4 py-3 text-xs text-gray-500">' + escapeHtml(String(c._id || '').slice(-6)) + '</td>' +
+            '<td class="px-4 py-3 font-medium">' + escapeHtml(c.name) + '</td>' +
+            '<td class="px-4 py-3 text-gray-500">' + escapeHtml(c.slug) + '</td>' +
+            '<td class="px-4 py-3 text-center">' + (c.productCount || 0) + '</td>' +
+            '<td class="px-4 py-3 text-center">' +
+              (c.active !== false ? '<span class="wp-tag wp-tag-green">Yes</span>' : '<span class="wp-tag wp-tag-gray">No</span>') +
+            '</td>' +
+            '<td class="px-4 py-3 text-center space-x-1">' +
+              '<button onclick="editCategory(\'' + (c._id || '') + '\')" class="text-blue-600 hover:text-blue-800" title="Edit">' +
+                '<i class="fas fa-edit"></i></button>' +
+              '<button onclick="deleteCategory(\'' + (c._id || '') + '\',\'' + escapeHtml(c.name) + '\')" class="text-red-600 hover:text-red-800" title="Delete">' +
+                '<i class="fas fa-trash"></i></button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      var categoryModal = document.getElementById('category-modal');
+
+      document.getElementById('btn-add-category').addEventListener('click', function () {
+        document.getElementById('category-form').reset();
+        document.getElementById('category-id').value = '';
+        document.getElementById('category-modal-title').textContent = 'Add New Category';
+        categoryModal.classList.remove('hidden');
+        categoryModal.classList.add('flex');
+      });
+
+      function closeCategoryModal() {
+        categoryModal.classList.remove('flex');
+        categoryModal.classList.add('hidden');
+      }
+
+      document.getElementById('category-modal-close').addEventListener('click', closeCategoryModal);
+      document.getElementById('category-modal-close-btn').addEventListener('click', closeCategoryModal);
+
+      document.getElementById('category-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('category-id').value;
+        var payload = {
+          name: document.getElementById('category-name').value,
+          description: document.getElementById('category-description').value,
+          image: document.getElementById('category-image').value,
+        };
+        if (id) {
+          fetch(API_BASE + '/api/admin/categories/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+            body: JSON.stringify(payload),
+          }).then(function () {
+            closeCategoryModal();
+            loadCategories();
+          });
+        } else {
+          api('/api/admin/categories', { method: 'POST', body: payload })
+            .then(function () { closeCategoryModal(); loadCategories(); });
+        }
+      });
+
+      function editCategory(id) {
+        /* There is no single-category GET endpoint, so read from the list we
+           already loaded rather than firing a request that would 404. */
+        var c = categoriesCache.find(function (x) {
+          return String(x._id) === String(id) || x.id === id || x.slug === id;
+        });
+        if (!c) { alert('Category not found. Refresh the list and try again.'); return; }
+        document.getElementById('category-id').value = c._id || c.id || id;
+        document.getElementById('category-name').value = c.name || '';
+        document.getElementById('category-description').value = c.description || '';
+        document.getElementById('category-image').value = c.image || '';
+        document.getElementById('category-modal-title').textContent = 'Edit Category';
+        categoryModal.classList.remove('hidden');
+        categoryModal.classList.add('flex');
+      }
+
+      function deleteCategory(id, name) {
+        if (!confirm('Delete "' + (name || 'this category') + '"? Products in this category will be unaffected.')) return;
+        api('/api/admin/categories/' + id, { method: 'DELETE' })
+          .then(function (res) {
+            if (res.ok) loadCategories();
+            else alert(res.data?.message || 'Could not delete category.');
+          });
+      }
+
+      /* ═══════════════════════════════════════════════════════════════════
+         ORDERS
+         ═══════════════════════════════════════════════════════════════════ */
+
+      var ordersCurrentPage = 1;
+
+      function loadOrders(page) {
+        ordersCurrentPage = page || 1;
+        api('/api/admin/orders?page=' + ordersCurrentPage + '&limit=25').then(function (res) {
+          if (res.ok) {
+            renderOrdersTable(res.data.data);
+            renderOrdersPagination(res.data);
+          }
+        });
+      }
+
+      function renderOrdersTable(orders) {
+        var tbody = document.getElementById('orders-table-body');
+        if (!orders.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-gray-400">No orders found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = orders.map(function (o) {
+          var itemsHtml = (o.items && o.items.length
+            ? o.items.map(function (i) { return i.qty + '× ' + escapeHtml(i.name); }).join(', ')
+            : '-') + '<br><span class="text-xs text-gray-400">' + (o.items ? o.items.length : 0) + ' item(s)</span>';
+
+          var statusSelect = ORDER_STATUSES.concat(TERMINAL_STATUSES).map(function (s) {
+            return '<option value="' + s + '"' + (s === o.status ? ' selected' : '') + '>' + s + '</option>';
+          }).join('');
+
+          return '<tr class="border-b">' +
+            '<td class="px-4 py-3 text-xs text-gray-500 font-mono">' + escapeHtml(o.number || o.orderNumber || '') + '</td>' +
+            '<td class="px-4 py-3">' + escapeHtml(o.customer || 'Guest') + '<br><span class="text-xs text-gray-500">' + escapeHtml(o.phone || '') + '</span></td>' +
+            '<td class="px-4 py-3 text-sm" style="max-width:200px">' + itemsHtml + '</td>' +
+            '<td class="px-4 py-3 text-right font-bold">' + fmtMoney(o.total) + '</td>' +
+            '<td class="px-4 py-3 text-center text-xs text-gray-500">' + new Date(o.createdAt).toLocaleDateString() + '</td>' +
+            '<td class="px-4 py-3">' +
+              '<select onchange="updateOrderStatus(\'' + (o._id || '') + '\', this.value)" class="wp-tag wp-tag-' + statusColor(o.status) + ' border-none text-xs py-1 px-2 rounded cursor-pointer">' +
+                statusSelect +
+              '</select>' +
+            '</td>' +
+            '<td class="px-4 py-3 text-center">' +
+              '<button onclick="viewOrder(\'' + (o._id || '') + '\')" class="text-blue-600 hover:text-blue-800" title="View">' +
+                '<i class="fas fa-eye"></i></button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      var ORDER_STATUSES = ['Order Placed', 'Preparing Food', 'Out for Delivery', 'Delivered'];
+      var TERMINAL_STATUSES = ['Cancelled', 'Refunded'];
+
+      function renderOrdersPagination(res) {
+        var info = document.getElementById('orders-info');
+        var pages = document.getElementById('orders-pages');
+        info.textContent = 'Showing ' + res.count + ' of ' + res.total + ' orders (page ' + res.page + ' of ' + res.pages + ')';
+
+        var html = '';
+        var start = Math.max(1, res.page - 2);
+        var end = Math.min(res.pages, res.page + 2);
+        for (var i = start; i <= end; i++) {
+          html += '<button onclick="loadOrders(' + i + ')" class="px-3 py-1 text-sm ' +
+            (i === res.page ? 'bg-[#2271b1] text-white' : 'bg-gray-100 hover:bg-gray-200') +
+            '">' + i + '</button>';
+        }
+        pages.innerHTML = html;
+      }
+
+      function updateOrderStatus(id, status) {
+        api('/api/admin/orders/' + id + '/status', { method: 'PATCH', body: { status: status } })
+          .then(function (res) {
+            if (res.ok) loadOrders(ordersCurrentPage);
+          });
+      }
+
+      function viewOrder(id) {
+        alert('Order detail view coming soon. Order ID: ' + id);
+      }
+
+      document.getElementById('btn-refresh-orders').addEventListener('click', function () {
+        loadOrders(ordersCurrentPage);
+      });
+
+      /* ═══════════════════════════════════════════════════════════════════
+         SETTINGS
+         ═══════════════════════════════════════════════════════════════════ */
+
+      function loadSettings() {
+        api('/api/admin/settings').then(function (res) {
+          if (!res.ok) return;
+          var s = res.data.data;
+          document.getElementById('set-site-name').value = s.siteName || '';
+          document.getElementById('set-tagline').value = s.tagline || '';
+          document.getElementById('set-phone').value = s.supportPhone || '';
+          document.getElementById('set-email').value = s.supportEmail || '';
+          document.getElementById('set-delivery-fee').value = s.deliveryFee || '';
+          document.getElementById('set-min-order').value = s.minOrder || '';
+          document.getElementById('set-free-delivery').value = s.freeDeliveryOver || '';
+          document.getElementById('set-tax-rate').value = s.taxPercent || Math.round((s.taxRate || 0.2) * 100);
+          document.getElementById('set-maintenance').checked = s.maintenanceMode === true;
+          document.getElementById('set-pause').checked = s.pauseOrdering === true;
+        });
+      }
+
+      document.getElementById('settings-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var payload = {
+          siteName: document.getElementById('set-site-name').value,
+          tagline: document.getElementById('set-tagline').value,
+          supportPhone: document.getElementById('set-phone').value,
+          supportEmail: document.getElementById('set-email').value,
+          deliveryFee: document.getElementById('set-delivery-fee').value,
+          minOrder: document.getElementById('set-min-order').value,
+          freeDeliveryOver: document.getElementById('set-free-delivery').value,
+          taxRate: Number(document.getElementById('set-tax-rate').value) / 100,
+          maintenanceMode: document.getElementById('set-maintenance').checked,
+          pauseOrdering: document.getElementById('set-pause').checked,
+        };
+
+        api('/api/admin/settings', { method: 'PUT', body: payload })
+          .then(function (res) {
+            var msg = document.getElementById('settings-save-msg');
+            msg.classList.remove('hidden');
+            if (res.ok) {
+              msg.classList.remove('wp-notice-error');
+              msg.style.borderLeftColor = '#2a7d2a';
+              msg.textContent = (res.data && res.data.message) || 'Settings saved.';
+            } else {
+              msg.classList.add('wp-notice-error');
+              msg.style.borderLeftColor = '#d63638';
+              msg.textContent = (res.data && res.data.message) || 'Could not save settings.';
+            }
+          });
+      });
+
+      /* ═══════════════════════════════════════════════════════════════════
+         USERS
+         ═══════════════════════════════════════════════════════════════════ */
+
+      function loadUsers() {
+        api('/api/admin/users').then(function (res) {
+          if (!res.ok) return;
+          var users = res.data.data || [];
+          var tbody = document.getElementById('users-table-body');
+          if (!users.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-gray-400">No users.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = users.map(function (u) {
+            var roleColor = u.role === 'admin' ? 'red' : (u.role === 'restaurant' ? 'orange' : 'blue');
+            return '<tr class="border-b">' +
+              '<td class="px-4 py-3 text-xs text-gray-500">' + escapeHtml(String(u._id || '').slice(-6)) + '</td>' +
+              '<td class="px-4 py-3">' + escapeHtml(u.name || '') + '</td>' +
+              '<td class="px-4 py-3">' + escapeHtml(u.email || '') + '</td>' +
+              '<td class="px-4 py-3"><span class="wp-tag wp-tag-' + roleColor + '">' + escapeHtml(u.role) + '</span></td>' +
+              '<td class="px-4 py-3 text-center">' + (u.isActive !== false ? 'Yes' : 'No') + '</td>' +
+            '</tr>';
+          }).join('');
+        });
+      }
+
+      /* ═══════════════════════════════════════════════════════════════════
+         BOOT
+         ═══════════════════════════════════════════════════════════════════ */
+
+      function init() {
+        initAuth();
+        /* Public health probe — works without a session and drives the status
+           lamps. Authed data (categories, dashboard) loads in afterLogin(). */
+        api('/api/health').then(function (res) {
+          var h = res.data || {};
+          document.getElementById('status-api').textContent = res.ok ? 'Online' : 'Offline';
+          if (res.ok && h.database) {
+            var db = document.getElementById('status-db');
+            var up = h.database === 'connected';
+            db.textContent = up ? 'Connected' : 'Disconnected';
+            db.className = 'wp-tag ' + (up ? 'wp-tag-green' : 'wp-tag-red');
+          }
+        });
+      }
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('DOMContentLoaded', init);
+      }
+
+      /* Expose globals that the inline onclick handlers need */
+      window.loadItems = loadItems;
+      window.loadOrders = loadOrders;
+      window.loadCategories = loadCategories;
+      window.loadSettings = loadSettings;
+      window.loadUsers = loadUsers;
+      window.loadDashboard = loadDashboard;
+      window.openItemModal = openItemModal;
+      window.editItem = editItem;
+      window.deleteItem = deleteItem;
+      window.editCategory = editCategory;
+      window.deleteCategory = deleteCategory;
+      window.updateOrderStatus = updateOrderStatus;
+      window.viewOrder = viewOrder;
+      window.STATUS_COLORS = { blue: 'blue', orange: 'orange', red: 'red', gray: 'gray', green: 'green' };
+      window.ORDER_STATUSES = ORDER_STATUSES;
+      window.TERMINAL_STATUSES = TERMINAL_STATUSES;
+      window.fmtMoney = fmtMoney;
+      window.statusColor = statusColor;
+    })();
+  </script>
+</body>
+</html>

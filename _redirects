@@ -1,0 +1,11 @@
+# Netlify redirect rules. Equivalent to the "rewrites" block in vercel.json.
+#
+# Order.uk is a multi-page static site with no client-side router — navigation
+# happens through real .html files and query strings such as
+# track-order.html?order=ORD-000123. Netlify serves an existing file first, so
+# every real page resolves normally; this only catches a deep link typed
+# without the .html suffix. Delete this file if you would rather a mistyped URL
+# return a true 404.
+
+/api/*     /api/:splat   404
+/*         /index.html   200
