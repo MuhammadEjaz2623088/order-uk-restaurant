@@ -90,6 +90,15 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 /* ── Health ── */
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await ensureDbConnected();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
