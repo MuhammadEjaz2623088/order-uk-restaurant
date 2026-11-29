@@ -7,7 +7,11 @@
  */
 import mongoose from 'mongoose';
 
-const RETRY_ATTEMPTS = 5;
+const IS_SERVERLESS = process.env.NODE_ENV === 'production';
+/* In serverless (Vercel/Lambda) the function has a hard execution budget
+   (10s by default), so a long retry chain would just burn the whole budget
+   and time out. Fail fast there; retry properly on a long-lived server. */
+const RETRY_ATTEMPTS = IS_SERVERLESS ? 1 : 5;
 const RETRY_DELAY_MS = 3000;
 
 let attempts = 0;

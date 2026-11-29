@@ -31,10 +31,17 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 5000;
 
-/* Fail loudly at boot rather than 500-ing on the first login attempt. */
+/* Fail loudly at boot rather than 500-ing on the first login attempt.
+   On Vercel, this check will pass as long as JWT_SECRET is set in the
+   project's Environment Variables dashboard — never commit a real secret. */
 if (!process.env.JWT_SECRET) {
-  console.error('[server] JWT_SECRET is not set — copy .env.example to .env and fill it in');
-  throw new Error('JWT_SECRET is not set');
+  console.error('[server] JWT_SECRET is not set — set it in Vercel Environment Variables (or copy .env.example to .env locally)');
+  // Throw only when running locally (not in a Vercel/Lambda cold-start).
+  // A top-level throw at import time crashes the entire serverless function and
+  // prevents every route — including /api/health — from responding.
+  if (process.env.NODE_ENV !== 'production') {
+    throw new Error('JWT_SECRET is not set');
+  }
 }
 
 const app = express();

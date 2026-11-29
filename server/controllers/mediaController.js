@@ -41,7 +41,32 @@ const ALLOWED = {
   'image/avif': ['.avif'],
 };
 
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+/**
+ * Ensure the uploads directory exists — called lazily at first upload
+ * request, NOT at module-import time. Vercel and other read-only/serverless
+ * environments crash on a synchronous fs.mkdirSync() at the top level
+ * because the filesystem is not writable during cold-start.
+ *
+ * We gate on NODE_ENV !== 'production' so the call never runs on platforms
+ * where local disk storage isn't supported (Vercel, AWS Lambda, etc.).
+ */
+let uploadDirReady = false;
+const ensureUploadDir = () => {
+  if (uploadDirReady) return;
+  if (process.env.NODE_ENV === 'production') {
+    // On Vercel / serverless: local disk uploads are not supported.
+    // Skip silently — the multer handler will return an error if invoked,
+    // which is the correct behaviour (see uploadMedia below).
+    uploadDirReady = true;
+    return;
+  }
+  try {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  } catch {
+    // Best effort — if the directory already exists or the OS refuses, proceed.
+  }
+  uploadDirReady = true;
+};
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
@@ -75,8 +100,15 @@ const upload = multer({
 });
 
 /** POST /api/admin/media — one file. */
-export const uploadMedia = (req, res, next) =>
-  upload.single('file')(req, res, async (err) => {
+export const uploadMedia = (req, res, next) => {
+  if (process.env.NODE_ENV === 'production') {
+    // Disk-based uploads are not supported in serverless/Vercel environments.
+    // Wire up cloud storage (Vercel Blob, S3, Cloudinary) in the storage engine above.
+    res.status(501);
+    return next(new Error('File uploads via local disk are not supported in this environment'));
+  }
+  ensureUploadDir();
+  return upload.single('file')(req, res, async (err) => {
     if (err) {
       if (err instanceof multer.MulterError) {
         const message =
@@ -124,6 +156,7 @@ export const uploadMedia = (req, res, next) =>
       next(e);
     }
   });
+};
 
 /** GET /api/admin/media */
 export const listMedia = asyncHandler(async (req, res) => {
